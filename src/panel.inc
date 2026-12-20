@@ -5,6 +5,8 @@ class Panel final : public QScrollArea {
     int ticks=0;
     Weak active;
     ULONGLONG confirmUntil=0, noticeUntil=0, mixedUntil=0;
+    ULONGLONG deleteUntil=0;
+    static constexpr int previousSlot=3;
     QSettings presets;
     QWidget *body=new QWidget;
     QWidget *controls=new QWidget, *advanced=new QWidget;
@@ -44,10 +46,14 @@ class Panel final : public QScrollArea {
     }
     void select(int i) {
         active=i>=0 && i<int(targets.size()) ? targets[i].filter : Weak{};
-        confirmUntil=noticeUntil=mixedUntil=0;
+        confirmUntil=noticeUntil=mixedUntil=deleteUntil=0;
         scope->clear();
         auto s=current();
-        if(auto *f=s?static_cast<Filter*>(obs_obj_get_data(s.get())):nullptr) f->monitor.flush();
+        if(auto *f=s?static_cast<Filter*>(obs_obj_get_data(s.get())):nullptr) {
+            f->monitor.flush();
+            if(!presetName->isHidden()) editName(false);
+            slot->setCurrentIndex(f->restored?previousSlot:0);
+        }
         refresh(false);
     }
     void scan(Filter *preferred=nullptr) {
@@ -101,6 +107,7 @@ class Panel final : public QScrollArea {
     static QString slotPath(int index) {return QString("settings/%1/").arg(index);}
     QString prefix() const {return slotPath(slot->currentIndex());}
     void editName(bool editing) {
+        if(editing && slot->currentIndex()==previousSlot) return;
         slot->setVisible(!editing);
         renamePreset->setVisible(!editing);
         presetName->setVisible(editing);
@@ -116,7 +123,7 @@ class Panel final : public QScrollArea {
     }
     void commitName() {
         const QString name=presetName->text().trimmed();
-        if(name.isEmpty() || presetName->isHidden()) return;
+        if(name.isEmpty() || presetName->isHidden() || slot->currentIndex()==previousSlot) return;
         const int index=slot->currentIndex();
         const int duplicate=slot->findText(name,Qt::MatchExactly);
         noticeUntil=GetTickCount64()+3000;
@@ -138,6 +145,30 @@ class Panel final : public QScrollArea {
         setFocus(Qt::OtherFocusReason);
     }
     void preset(bool write) {
+        if(slot->currentIndex()==previousSlot) {
+            auto src=current();
+            auto *f=src?static_cast<Filter*>(obs_obj_get_data(src.get())):nullptr;
+            if(!f || f->capturing || f->previous.busy()) return;
+            auto now=GetTickCount64();
+            if(write && now>=deleteUntil) {
+                deleteUntil=now+4500;
+                noticeUntil=0;
+            } else {
+                deleteUntil=0;
+                noticeUntil=now+2500;
+                if(write) {
+                    f->forget();
+                    notice->setText("보정을 지우고 추가음을 껐어요.");
+                } else {
+                    if(!f->previous.count()) return;
+                    f->loadPrevious();
+                    notice->setText("이전 샘플 선택 · ‘켜기’를 누르세요.");
+                }
+                obs_source_update_properties(src.get());
+            }
+            refresh(false);
+            return;
+        }
         const auto path=prefix();
         if(write) {
             for(auto &k:knobs) presets.setValue(path+k.key,k.slider->value());
@@ -211,23 +242,27 @@ class Panel final : public QScrollArea {
         bool shift=receiving && live && ratio>0 && (ratio>2 || ratio<.5f);
         const QString color=shift?"color:#ffbf70":"color:#9fb1c8";
         if(environment->styleSheet()!=color) environment->setStyleSheet(color);
-        start->setEnabled(enabled && supported);
+        start->setEnabled(enabled && supported && !f->previous.busy());
         start->setText(typing && capturing?"보정 중단":measuring && !typing?"측정 마치기":
             confirm?"다시 눌러 시작":ready?"다시 보정":typing?"다시 시도":"보정 시작 · 10초");
         progress->setValue(capturing ? meter.ms.load() : ready ? 10000 : 0);
+        auto error=f->previous.error();
         QString tip;
         if(!enabled) tip="OBS 필터 목록에서 눈 아이콘을 켜세요.";
         else if(!supported) tip="48 kHz 모노 또는 스테레오만 지원합니다.";
-        else if(confirm) tip="다시 누르면 기존 샘플이 교체됩니다.";
+        else if(confirm) tip="다시 눌러 보정하세요. 성공하면 이전 샘플이 교체돼요.";
         else if(!receiving) tip="마이크 입력을 확인하세요. 소리가 들어오면 계속됩니다.";
         else if(typing && capturing) tip=QString("말없이 타이핑하세요  ·  %1초 남음  ·  %2개 수집").arg((10000-meter.ms+999)/1000).arg(n);
         else if(typing && !ready) tip="소리가 부족해요. ‘다시 시도’를 누르고 타이핑하세요.";
+        else if(typing && error) tip=error;
         else if(typing) tip=f->strength?"‘켜기’를 누르면 방금 녹음한 소리를 사용해요.":"추가음 크기를 올린 뒤 ‘켜기’를 누르세요.";
         else if(measuring) tip="측정 중에는 원본이 통과합니다.";
-        else if(!ready) tip="‘보정 시작’을 누른 뒤 10초간 말없이 타이핑하세요.";
+        else if(!ready && error) tip=error;
+        else if(!ready) tip="10초간 말없이 타이핑하세요. 보정 샘플은 이 PC에 자동 저장돼요.";
         else if(muted) tip="OBS에서 이 마이크의 소리가 꺼져 있어요.";
         else if(!f->strength) tip="추가음 크기가 0%여서 원본만 통과합니다.";
         else if(shift) tip="키보드 소리 크기가 계속 달라지면 다시 보정하세요.";
+        else if(!live && f->restored) tip="이전 샘플을 불러왔어요. ‘켜기’를 누르면 사용해요.";
         else if(!live) tip="‘켜기’를 누르면 기존 보정으로 다시 시작해요.";
         else if(now<mixedUntil) tip="방금 키보드 소리에 추가음을 섞었어요.";
         else tip="키보드 소리가 들리면 추가음을 섞어요.";
@@ -242,9 +277,22 @@ class Panel final : public QScrollArea {
         hint->setChecked(f->useHint);
         helper->setText(!f->useHint?"마이크만 사용":f->activity.connected()?"입력이 있을 때만 작동":"앱 미연결 · 마이크만 사용");
         syncing=false;
-        bool exists=presets.contains(prefix()+"strength");
-        load->setEnabled(presetName->isHidden() && exists);
-        if(now>=noticeUntil) notice->setText(exists?"설정 저장됨  ·  보정 샘플 제외":"빈 프리셋  ·  설정만 저장됩니다");
+        bool previous=slot->currentIndex()==previousSlot;
+        bool exists=previous ? f->previous.count()>0 : presets.contains(prefix()+"strength");
+        bool editable=presetName->isHidden();
+        bool available=!previous || (!capturing && !f->previous.busy());
+        renamePreset->setVisible(editable && !previous);
+        save->setText(!previous?"저장":now<deleteUntil?"삭제 확인":"삭제");
+        save->setEnabled(editable && available && (!previous || exists || f->previous.error()));
+        load->setEnabled(editable && available && exists);
+        if(previous && error) notice->setText(error);
+        else if(previous && now<deleteUntil) notice->setText("현재 보정과 저장된 이전 샘플을 모두 지울까요?");
+        else if(now>=noticeUntil) {
+            if(!previous) notice->setText(exists?"설정 저장됨  ·  샘플은 ‘이전 샘플’에 자동 저장":"설정 프리셋  ·  샘플은 ‘이전 샘플’에 자동 저장");
+            else if(f->previous.busy()) notice->setText("이전 샘플 처리 중…");
+            else if(exists) notice->setText(QString("이전 샘플 %1개  ·  이 PC에 자동 저장됨").arg(f->previous.count()));
+            else notice->setText("보정이 완료되면 이 PC에 자동 저장돼요.");
+        }
     }
 public:
     explicit Panel(const QString &settingsPath={})
@@ -306,6 +354,7 @@ public:
         guide->setMinimumHeight(guide->fontMetrics().lineSpacing()*2);
         layout->addWidget(guide);
         role(start,"start");
+        start->setToolTip("보정에 성공하면 짧은 타건음이 이 PC에 ‘이전 샘플’로 자동 저장돼요.");
         layout->addWidget(start);
         for(auto &k:knobs) {
             auto *name=new QLabel(k.name);
@@ -352,8 +401,11 @@ public:
         layout->addWidget(divider);
         layout->addWidget(more);
         layout->addWidget(advanced);
-        for(int i=0;i<3;++i)
-            slot->addItem(presets.value(slotPath(i)+"name",QString("프리셋 %1").arg(i+1)).toString());
+        for(int i=0;i<previousSlot;++i) {
+            auto name=presets.value(slotPath(i)+"name",QString("프리셋 %1").arg(i+1)).toString();
+            slot->addItem(name=="이전 샘플" ? name+" (설정)" : name);
+        }
+        slot->addItem("이전 샘플");
         slot->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         slot->setMinimumContentsLength(6);
         slot->setAccessibleName("설정 프리셋"); role(slot,"slot");
@@ -444,7 +496,7 @@ public:
         connect(acceptName,&QPushButton::clicked,this,[this]{commitName();});
         connect(save,&QPushButton::clicked,this,[this]{preset(true);});
         connect(load,&QPushButton::clicked,this,[this]{preset(false);});
-        connect(slot,&QComboBox::currentIndexChanged,this,[this]{noticeUntil=0;refresh(false);});
+        connect(slot,&QComboBox::currentIndexChanged,this,[this]{deleteUntil=noticeUntil=0;refresh(false);});
         connect(&clock,&QTimer::timeout,this,[this]{tick();});
         refresh(false);
     }

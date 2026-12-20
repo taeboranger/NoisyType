@@ -5,6 +5,7 @@
 *.user
 *.log
 *.ini
+*.ntc
 *.dll
 *.exe
 *.lib

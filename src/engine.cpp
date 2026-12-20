@@ -1,6 +1,7 @@
 #include "engine.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 namespace nt {
 using std::max;
 using std::min;
@@ -58,6 +59,36 @@ void Engine::restartTyping() {
     eraseClips();
     mode=typing;
     profile[typing]={};
+}
+size_t Engine::Calibration::bytes() const {
+    return offsetof(Calibration,clips)+sizeof(Clip)*count;
+}
+bool Engine::Calibration::valid() const {
+    if(format!=version || count<minimumClips || count>capacity ||
+       baseline.n<count || baseline.n>1000 || !(baseline.color>=0 && baseline.color<100) ||
+       !(baseline.body>=0 && baseline.body<100) || !(baseline.level>0 && baseline.level<100)) return false;
+    for(int i=0;i<count;++i) {
+        const auto &c=clips[i];
+        if(!(c.peak>=.002f && c.peak<.995f) || !(c.body>=0 && c.body<=1) ||
+           !(c.tail>=0 && c.tail<=1) || !(c.brightness>=0 && c.brightness<100)) return false;
+        for(auto &frame:c.samples)
+            for(float v:frame) if(!(std::abs(v)<1)) return false;
+    }
+    return true;
+}
+void Engine::snapshot(Calibration &out) const {
+    out.format=Calibration::version;
+    out.count=used;
+    out.baseline=profile[typing];
+    std::copy_n(clips.begin(),used,out.clips.begin());
+}
+void Engine::restore(const Calibration &saved) {
+    clearPending();
+    eraseClips();
+    mode=bypass;
+    used=saved.count;
+    profile[typing]=saved.baseline;
+    std::copy_n(saved.clips.begin(),used,clips.begin());
 }
 void Engine::collect() {
     // 2 ms of pre-roll and 38 ms after the onset. Only keep isolated,

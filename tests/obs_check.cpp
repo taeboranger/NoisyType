@@ -13,6 +13,7 @@ static void capture(void*,obs_source_t*,const audio_data *a,bool) {
     captured.assign(p,p+a->frames);
 }
 int main(int argc,char **argv) {
+    CHECK(_wputenv_s(L"LOCALAPPDATA",std::filesystem::absolute("build/test-obs").c_str())==0);
     // Mirror OBS's executable directory when loading plugins from the test host.
     wchar_t obsPath[32768]{};
     CHECK(GetModuleFileNameW(GetModuleHandleW(L"obs.dll"),obsPath,32768));

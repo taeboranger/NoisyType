@@ -9,6 +9,7 @@
 #include <string_view>
 #include <bcrypt.h>
 #include "panel_types.hpp"
+#include "sample_history.hpp"
 #pragma comment(lib, "bcrypt.lib")
 OBS_DECLARE_MODULE()
 MODULE_EXPORT const char *obs_module_description(void) {return "NoisyTyping · additive typing mask prototype";}
@@ -26,6 +27,9 @@ struct Filter {
     // Keep these choices per filter, for this session only.
     std::atomic<bool> expanded{false}, statisticsOpen{false}, helpOpen{false};
     nt::Engine engine{seed()};
+    SampleHistory previous;
+    std::atomic<bool> recall{false}, restored{false};
+    bool collecting=false; // owned by the audio callback
     nt::Activity activity;
     std::atomic<int> mode{nt::live}, strength{65}, sensitivity{100};
     std::atomic<bool> useHint{false}, reset{false};
@@ -35,6 +39,29 @@ struct Filter {
     std::atomic<int> hits{0}, keys{0}, mouse{0}, talk{0}, speech{0}, hints{0}, clips{0};
     std::atomic<int64_t> mixed{0}, limited{0};
     uint64_t lastEnd=0;
+    explicit Filter(obs_source_t *source) : previous(obs_source_get_uuid(source)) {
+        if(previous.restore(engine)) {
+            mode=nt::bypass;
+            restored=true;
+            clips=engine.clipCount();
+            keys=engine.profile[nt::typing].n;
+        }
+    }
+    void forget() {
+        mode=nt::bypass;
+        recall=false;
+        restart=false;
+        restored=false;
+        reset=true;
+        clips=0;
+        previous.erase();
+    }
+    void loadPrevious() {
+        if(!previous.count() || capturing) return;
+        mode=nt::bypass;
+        restored=true;
+        recall=true;
+    }
 };
 void update(void *data,obs_data_t *settings) {
     auto &f=*static_cast<Filter*>(data);
@@ -54,7 +81,14 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
         return a;
     }
     f.input=InputState::usable;
-    if (f.reset.exchange(false)) f.engine.clearCalibration();
+    if (f.reset.exchange(false)) {
+        f.collecting=false;
+        f.engine.clearCalibration();
+    }
+    if(f.recall.exchange(false)) {
+        f.collecting=false;
+        f.restored=f.previous.restore(f.engine);
+    }
     if (f.resetStats.exchange(false)) f.engine.stats={};
     if(f.lastEnd && (a->timestamp>f.lastEnd+100000000 || a->timestamp+100000000<f.lastEnd))
         f.engine.clearPending();
@@ -64,11 +98,27 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
     const bool connected=f.useHint && f.activity.connected();
     nt::Settings s{nt::Mode(f.mode.load()), f.strength*.01f,f.sensitivity*.01f,
                    connected && f.activity.recent(),connected,f.density*.01f};
-    if(s.mode==nt::typing && f.restart.exchange(false)) f.engine.restartTyping();
+    if(s.mode==nt::typing && f.restart.exchange(false)) {
+        f.engine.restartTyping();
+        f.collecting=true;
+    }
+    if(f.collecting && s.mode!=nt::typing) {
+        f.collecting=false;
+        if(s.mode==nt::live && !f.reset) f.previous.capture(f.engine,f.reset);
+        else {
+            // Cancel a partial take without committing or reusing it.
+            f.engine.restartTyping();
+            f.restored=!f.reset && f.previous.restore(f.engine);
+        }
+    }
     auto *left=reinterpret_cast<float*>(a->data[0]);
     auto *right=channels==2?reinterpret_cast<float*>(a->data[1]):nullptr;
     f.monitor.input(left,right,a->frames);
     f.engine.process(left,right,int(a->frames),s);
+    if(f.collecting && !f.engine.capturing()) {
+        f.collecting=false;
+        if(!f.reset && f.mode!=nt::bypass) f.previous.capture(f.engine,f.reset);
+    }
     f.monitor.publish(f.engine);
     auto &st=f.engine.stats;
     f.plays=st.plays;
@@ -86,6 +136,9 @@ const char *labels[]={"Noisy Typing 켜짐","주변 소리 측정","목소리 �
 
 void switchMode(Filter &f,int next) {
     if(next==nt::typing) {
+        if(f.previous.busy()) return;
+        f.restored=false;
+        f.recall=false;
         f.clips=0;
         f.capturing=true;
         f.monitor.ms=0;
@@ -108,8 +161,8 @@ constexpr const char *quickHelp=
     "목소리는 그대로 두고 가짜 키보드 소리를 섞어요.<br><br>"
     "<b>처음엔 어떻게 하나요?</b><br>"
     "‘보정 시작’을 누르고 10초간 말없이 타이핑한 뒤 ‘켜기’를 누르세요. 이때 녹음된 소리가 방송에 쓰여요.<br><br>"
-    "<b>언제 다시 보정하나요?</b><br>"
-    "OBS를 다시 켜거나 마이크를 옮겼을 때예요.<br><br>"
+    "<b>다음 방송에서도 쓸 수 있나요?</b><br>"
+    "마지막 보정은 이 PC에 ‘이전 샘플’로 자동 저장돼요. 다음엔 ‘켜기’만 누르세요. 마이크를 옮겼다면 다시 보정하세요.<br><br>"
     "<b>추가음이 안 들려요</b><br>"
     "보정 후 추가음 크기를 올려 OBS로 녹화해 보세요.<br><br>"
     "<b>키보드 보조가 꼭 필요한가요?</b><br>"
@@ -161,10 +214,13 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
         tip="48 kHz 모노 또는 스테레오 마이크를 확인하세요.";
     } else if(!ready) {
         heading=labels[nt::bypass];
-        tip="‘보정 시작’을 누른 뒤 10초간 말없이 타이핑하세요.";
+        tip="10초간 말없이 타이핑하세요. 보정 샘플은 이 PC에 자동 저장돼요.";
+    } else if(mode==nt::bypass && f && f->restored) {
+        tip="이전 샘플을 불러왔어요. ‘켜기’를 누르면 사용해요.";
     } else if(mode==nt::bypass) {
         tip="추가음이 꺼져 있습니다. 보정 샘플은 유지됩니다.";
     }
+    if(auto error=f?f->previous.error():nullptr) tip=error;
     char text[768];
     std::snprintf(text,sizeof(text),"<b>%s</b>  ·  샘플 %d개<br>%s",heading,clips,tip ? tip : input);
     title(p,"state",text);
@@ -218,7 +274,7 @@ bool click(obs_properties_t *p,obs_property_t *prop,void *data) {
         show(p,"erase",false);
         show(p,"x",true);
     } else if(key=="x" && confirm) {
-        f->reset=true; f->clips=0; f->mode=nt::live;
+        f->forget();
     } else if(key=="zero") {
         f->resetStats=true;
         f->hits=0; f->plays=0; f->hints=0; f->mixed=0; f->limited=0;
@@ -279,8 +335,8 @@ obs_properties_t *properties(void *data) {
     button(settings,"m2","목소리  ·  5초");
     button(settings,"m3","마우스 클릭  ·  5초");
     button(settings,"m5","말하며 타건  ·  10초");
-    button(settings,"erase","보정 데이터 삭제…");
-    button(settings,"x","모든 보정 데이터 삭제 확인");
+    button(settings,"erase","보정 데이터와 이전 샘플 삭제…");
+    button(settings,"x","이 PC에 저장된 이전 샘플까지 삭제 확인");
     button(settings,"stats","통계 보기");
     obs_properties_add_group(p,"advanced","감지와 보정",OBS_GROUP_NORMAL,settings);
     note(details,"numbers","집계 대기");
@@ -304,8 +360,8 @@ bool obs_module_load(void) {
     info.type=OBS_SOURCE_TYPE_FILTER;
     info.output_flags=OBS_SOURCE_AUDIO;
     info.get_name=[](void*) {return "NoisyTyping · 타건음 마스킹 (실험용)";};
-    info.create=[](obs_data_t *s,obs_source_t*)->void* {
-        auto *f=new(std::nothrow) Filter;
+    info.create=[](obs_data_t *s,obs_source_t *source)->void* {
+        auto *f=new(std::nothrow) Filter(source);
         if(f) update(f,s);
         return f;
     };

@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace nt {
@@ -52,6 +53,20 @@ private:
         std::array<Stereo,length> samples{};
         float peak=0, body=0, tail=0, brightness=0;
     };
+public:
+    // Only explicitly collected clips and their detection baseline are portable.
+    struct Calibration {
+        static constexpr uint32_t version=0x4E540601;
+        uint32_t format=version;
+        int count=0;
+        Profile baseline{};
+        std::array<Clip,capacity> clips{};
+        bool valid() const;
+        size_t bytes() const;
+    };
+    void snapshot(Calibration &out) const;
+    void restore(const Calibration &saved);
+private:
     std::array<Clip,capacity> clips{};
     std::array<int,capacity> bag{};
     std::array<Stereo,length> mic{};

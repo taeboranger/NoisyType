@@ -54,7 +54,7 @@ if ($helper.ExitCode) {throw 'Keyboard activity self-test failed'}
 Write-Host 'Keyboard activity self-test PASS'
 
 # Package only the runtime files and instructions from this build.
-$archive = Join-Path $PSScriptRoot 'dist\NoisyType-v0.6.0-beta.1-windows-x64.zip'
+$archive = Join-Path $PSScriptRoot 'dist\NoisyType-v0.6.0-beta.2-windows-x64.zip'
 $stage = Join-Path $PSScriptRoot ('build\package-' + [guid]::NewGuid().ToString('N'))
 $plugin = Join-Path $stage 'NoisyTyping'
 New-Item -ItemType Directory -Force "$plugin\bin\64bit","$plugin\data\locale" | Out-Null

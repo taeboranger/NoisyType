@@ -3,9 +3,11 @@
 #include <QPixmap>
 #include <QKeyEvent>
 #include <QScrollBar>
+#include <filesystem>
 #define VERIFY(x) do { if(!(x)){fprintf(stderr,"FAILED line %d: %s\n",__LINE__,#x);return 1;} } while(0)
 
 int main(int argc,char **argv) {
+    VERIFY(_wputenv_s(L"LOCALAPPDATA",std::filesystem::absolute("build/test-panel").c_str())==0);
     QApplication app(argc,argv);
     VERIFY(obs_startup("en-US",nullptr,nullptr));
     obs_audio_info audio{48000,SPEAKERS_STEREO};
@@ -86,6 +88,7 @@ int main(int argc,char **argv) {
         VERIFY(f->strength==78 && other->strength==65);
         button("save")->click();
         auto *slot=panel->findChild<QComboBox*>("slot");
+        VERIFY(slot->count()==4 && slot->itemText(3)=="이전 샘플");
         auto *editor=panel->findChild<QLineEdit*>("presetName");
         button("renamePreset")->click();
         VERIFY(editor && editor->isVisible() && !slot->isVisible());
@@ -156,6 +159,15 @@ int main(int argc,char **argv) {
         typeAfterClick(button("more"));
         run(250);
         VERIFY(!f->capturing && button("power")->isEnabled() && extras->isVisible());
+        auto waitForDisk=[&](){
+            for(int i=0;i<500 && f->previous.busy();i++) Sleep(10);
+            panel->tick();
+            return !f->previous.busy();
+        };
+        VERIFY(waitForDisk() && f->previous.count()==f->clips && !other->previous.count());
+        slot->setCurrentIndex(3);
+        VERIFY(button("load")->isEnabled() && button("save")->text()=="삭제" && !button("renamePreset")->isVisible());
+        slot->setCurrentIndex(0);
         VERIFY(f->mode==nt::typing && !added && button("power")->text()=="켜기");
         button("more")->click();
         VERIFY(shot("panel-apply"));
@@ -208,7 +220,67 @@ int main(int argc,char **argv) {
         run(50); VERIFY(added && samples==f->clips && state->text()=="Noisy Typing 켜짐");
         button("start")->click(); VERIFY(f->mode==nt::live);
         button("start")->click(); VERIFY(f->mode==nt::typing);
+        run(80); VERIFY(f->capturing && f->clips>=4 && f->clips<samples);
         button("start")->click(); VERIFY(f->mode==nt::bypass);
+        run(5); VERIFY(f->clips==samples && f->restored);
+        // A silent take must not replace the last successful take.
+        button("start")->click(); button("start")->click();
+        std::fill(in.begin(),in.end(),0.f);
+        for(int i=0;i<501;i++) {
+            a.timestamp+=20000000;
+            obs_source_output_audio(src,&a);
+        }
+        panel->tick();
+        VERIFY(f->clips==0 && f->previous.count()==samples && !f->capturing);
+        button("more")->click();
+        slot->setCurrentIndex(3);
+        button("load")->click();
+        run(5);
+        VERIFY(f->clips==samples && f->mode==nt::bypass && f->restored && f->strength==78);
+        auto before=std::make_unique<nt::Engine::Calibration>();
+        f->engine.snapshot(*before);
+        VERIFY(before->valid());
+        auto filename=SampleHistory::path(obs_source_get_uuid(filter));
+        VERIFY(QFile::exists(filename) && filename.contains("test-panel"));
+        auto *serialized=obs_save_source(filter);
+        VERIFY(serialized);
+        obs_source_filter_remove(src,filter); obs_source_release(filter);
+        obs_wait_for_destroy_queue();
+        // Recreate through the same UUID-bearing libobs scene format used at startup.
+        filter=obs_load_private_source(serialized);
+        VERIFY(filter && filename==SampleHistory::path(obs_source_get_uuid(filter)));
+        obs_source_filter_add(src,filter);
+        f=static_cast<Filter*>(obs_obj_get_data(filter));
+        panel->choose(f);
+        VERIFY(f->restored && f->clips==samples && f->mode==nt::bypass && slot->currentText()=="이전 샘플");
+        auto after=std::make_unique<nt::Engine::Calibration>();
+        f->engine.snapshot(*after);
+        VERIFY(after->valid() && before->bytes()==after->bytes() &&
+               std::memcmp(before.get(),after.get(),after->bytes())==0);
+        added=false; run(10); VERIFY(!added && button("power")->isEnabled());
+        button("power")->click();run(200,true);VERIFY(added);
+        // A short, explicitly accepted calibration replaces the old set.
+        button("start")->click();button("start")->click();run(80);
+        const int fewer=f->clips;
+        VERIFY(fewer>=4 && fewer<samples);
+        button("power")->click();run(3);
+        VERIFY(waitForDisk() && f->previous.count()==fewer);
+        button("save")->click();VERIFY(button("save")->text()=="삭제 확인");
+        button("save")->click();run(5);
+        VERIFY(waitForDisk() && !QFile::exists(filename) && f->clips==0 && !f->previous.count());
+        VERIFY(!button("load")->isEnabled() && !button("power")->isEnabled() && !other->previous.count());
+        obs_data_release(serialized);
+        QFile broken(filename);
+        VERIFY(broken.open(QIODevice::WriteOnly) && broken.write("invalid",7)==7);
+        broken.close();
+        {
+            auto bad=std::make_unique<Filter>(filter);
+            VERIFY(!bad->restored && !bad->clips && bad->previous.error());
+            bad->previous.erase();
+        }
+        VERIFY(!QFile::exists(filename));
+        puts("Previous samples: cancel, silent take, scene reload, replay, replacement, erase, corrupt file PASS");
+        button("more")->click();
         obs_source_filter_remove(src,filter); obs_source_release(filter);
         for(int i=0;i<22;i++) panel->tick();
         VERIFY(panel->findChild<QComboBox*>("sources")->count()==1);
