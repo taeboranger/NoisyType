@@ -2,7 +2,7 @@
 
 방송 마이크에 키보드 소리가 들릴 때, 내 키보드와 비슷한 타건음을 더해 실제 입력을 소리만으로 알아내기 어렵게 만드는 OBS 필터입니다. OBS에서는 **NoisyTyping**이라는 이름으로 표시됩니다.
 
-**[Windows용 V6 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip)** · [22초 비교 듣기](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.2)
+**[Windows용 V6 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip)** · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.2)
 
 > 실험용 베타입니다. 실제 타건음이 그대로 들릴 수 있습니다. 비밀번호나 인증번호를 입력할 때는 방송으로 나가는 마이크를 모두 음소거하세요.
 
@@ -98,17 +98,17 @@ OBS에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비�
 
 ### 필터를 켜면 어떻게 들릴까요?
 
-**[▶ 22초로 비교 듣기](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-quick.mp3)** · 같은 7초 구간을 미적용 → V6 적용 → 좌우 동시 비교 순으로 들려줍니다. 15초부터는 **왼쪽이 미적용, 오른쪽이 V6 적용**입니다.
+**[▶ 22초로 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3)** · 같은 7초 구간을 미적용 → V6 적용 → 좌우 동시 비교 순으로 들려줍니다. 15초부터는 **왼쪽이 미적용, 오른쪽이 V6 적용**입니다. [MP3 다운로드](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-quick.mp3)
 
 이어폰이나 헤드폰을 끼고 모노 오디오를 꺼 주세요. 양쪽에서 함께 들리는 타건 사이로 오른쪽에서만 들리는 소리가 있는지 들어 보세요.
 
-| 전체 음원 듣기 · 각 1분 40.5초 | 들리는 소리 |
-| --- | --- |
-| [▶ 필터 미적용](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-off.mp3) | 마이크로 녹음한 원래 타건음 |
-| [▶ V6 적용](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-on.mp3) | OBS 녹화 영상에서 추출한 타건음 |
-| [▶ 좌우 동시 비교](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-stereo.mp3) | 왼쪽은 미적용, 오른쪽은 V6 적용 |
+| 전체 음원 듣기 · 각 1분 40.5초 | 들리는 소리 | 파일 받기 |
+| --- | --- | :---: |
+| [▶ 필터 미적용](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-off.mp3) | 마이크로 녹음한 원래 타건음 | [MP3](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-off.mp3) |
+| [▶ V6 적용](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-on.mp3) | OBS 녹화 영상에서 추출한 타건음 | [MP3](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-on.mp3) |
+| [▶ 좌우 동시 비교](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-stereo.mp3) | 왼쪽은 미적용, 오른쪽은 V6 적용 | [MP3](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-stereo.mp3) |
 
-같은 타건이 동시에 들리도록 OBS 녹화본의 앞부분을 약 2.507초 잘랐습니다. 이 시간은 두 파일의 시작 시각 차이로, 필터 지연을 측정한 값은 아닙니다. 각각의 음량은 따로 조절하지 않았습니다. 링크를 열면 브라우저에 따라 MP3가 재생되거나 다운로드됩니다.
+같은 타건이 동시에 들리도록 OBS 녹화본의 앞부분을 약 2.507초 잘랐습니다. 이 시간은 두 파일의 시작 시각 차이로, 필터 지연을 측정한 값은 아닙니다. 각각의 음량은 따로 조절하지 않았습니다. 듣기 링크는 jsDelivr에서 재생되며, MP3 파일은 GitHub에서 직접 받을 수 있습니다.
 
 ### V6 입력 추정 테스트
 
