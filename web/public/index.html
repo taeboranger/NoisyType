@@ -8,7 +8,7 @@
 <meta name="description" content="내 키보드 소리로 타건음을 섞어 주는 Windows용 OBS 필터. 직접 소리를 비교하고 설치부터 10초 보정까지 따라 해 보세요.">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/pretendard.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=6a0d53c93d">
+<link rel="stylesheet" href="/style.css?v=eae015a364">
 <script defer src="/app.js?v=27a0d30ceb"></script>
 </head>
 <body id="top">
@@ -119,8 +119,7 @@
    <div><h3>타건 소리로 무엇을 알 수 있을까요?</h3>
    <p>화면을 가려도 마이크에 잡힌 키마다 음색이 조금씩 달라요. 이런 차이를 이용해 <a href="https://arxiv.org/abs/2308.01074">입력한 키를 추정한 연구</a>도 있습니다.</p>
    <p>NoisyType은 보정할 때 약 40밀리초 길이의 타건음을 최대 96개 모읍니다. 방송 중 비슷한 소리가 들리면 여러 샘플의 시작음과 울림을 조합해 최근 타건 크기에 맞춰 더합니다.</p>
-   <p>마이크 원음을 줄이거나 의도적으로 지연시키지 않습니다. 소리가 들어온 뒤 반응하기 때문에 첫 타건이나 일부 타건은 그대로 들릴 수 있어요.</p>
-   <p class="warning"><strong>비밀번호나 인증번호를 입력할 때는 방송으로 나가는 마이크를 모두 음소거하세요.</strong></p></div>
+   <p>마이크 원음을 줄이거나 의도적으로 지연시키지 않습니다. 소리가 들어온 뒤 반응하기 때문에 첫 타건이나 일부 타건은 그대로 들릴 수 있어요.</p></div>
    <div><h3>V6 입력 추정 테스트</h3>
    <p>한 번의 비교에서 소리로 입력한 키를 맞힌 비율이 <strong>22.41%p</strong> 낮아졌습니다.</p>
    <table><caption>필터 적용 전후 입력 추정 결과</caption><thead><tr><th scope="col">평가 항목</th><th scope="col">미적용</th><th scope="col">V6 적용</th></tr></thead>

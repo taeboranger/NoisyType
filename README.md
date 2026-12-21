@@ -4,7 +4,7 @@
 
 **[Windows용 V6 베타 3 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip)** · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.3)
 
-> 실험용 베타입니다. 실제 타건음이 그대로 들릴 수 있습니다. 비밀번호나 인증번호를 입력할 때는 방송으로 나가는 마이크를 모두 음소거하세요.
+> 실험용 베타입니다. 실제 타건음이 그대로 들릴 수 있습니다.
 
 ## 1. 사용법
 

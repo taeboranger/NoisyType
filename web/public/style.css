@@ -169,7 +169,6 @@ figure img,details img{max-width:100%;width:390px;height:auto;border-radius:15px
 .tint{background:#f7f6fc}
 .results,.faq{display:grid;grid-template-columns:1fr 1fr;gap:8%}
 .results{margin-top:38px}
-.section .warning{border-left:3px solid var(--violet);padding:0 14px;margin-top:22px;font-size:16px}
 table{border-collapse:collapse;margin:18px 0;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
 caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 th,td{border-bottom:1px solid #e1deec;text-align:right;padding:9px 6px}
