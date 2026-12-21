@@ -1,0 +1,88 @@
+name: NoisyType website
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'docs/audio/**', 'docs/images/**', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['web/**', 'docs/audio/**', 'docs/images/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  IMAGE: lightstone1/noisytype-web-prod
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check site and serve it read-only
+        run: |
+          set -euo pipefail
+          node --check web/public/app.js
+          node web/check.mjs
+          echo "$GITHUB_SHA" > web/public/version.txt
+          docker build -f web/Dockerfile -t noisytype-test .
+          docker run --name preview --user 101:101 --read-only --cap-drop ALL --tmpfs /tmp -d -p 127.0.0.1:8080:8080 noisytype-test
+          trap 'docker logs preview' EXIT
+          base=http://127.0.0.1:8080
+          curl --retry 5 --retry-connrefused -fsS "$base/healthz"
+          curl -fsS "$base/" | grep -F NoisyType
+          test "$(curl -fsS "$base/version.txt")" = "$GITHUB_SHA"
+          test "$(curl -fsS -o /dev/null -w '%{http_code}' -r 0-15 "$base/audio/v6-on.mp3")" = 206
+          curl -fsS "$base/images/v6-live.png" -o /dev/null
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: noisytype-web-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - run: echo "$GITHUB_SHA" > web/public/version.txt
+      - id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: web/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: taeboranger/NoisyType-config
+          ref: main
+          path: gitops
+          token: ${{ secrets.ACTION_TOKEN }}
+      - name: Pin and check production image
+        working-directory: gitops
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          file=overlays/prod/noisytype-web/kustomization.yaml
+          grep -Fx "  - name: $IMAGE" "$file"
+          sed -i '/^    digest: /d' "$file"
+          echo "    digest: $DIGEST" >> "$file"
+          kubectl kustomize overlays/prod > "$RUNNER_TEMP/rendered.yaml"
+          grep -F "image: $IMAGE@$DIGEST" "$RUNNER_TEMP/rendered.yaml"
+          git diff --quiet -- "$file" && exit 0
+          test "$(git ls-remote https://github.com/taeboranger/NoisyType.git refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$file"
+          git commit -m "Deploy noisytype-web $GITHUB_SHA"
+          git push origin HEAD:main

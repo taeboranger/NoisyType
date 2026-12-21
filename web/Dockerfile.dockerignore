@@ -1,0 +1,10 @@
+**
+!web/
+!web/default.conf
+!web/public/
+!web/public/**
+!docs/
+!docs/images/
+!docs/images/*.png
+!docs/audio/
+!docs/audio/*.mp3
