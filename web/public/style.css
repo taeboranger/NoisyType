@@ -17,14 +17,12 @@ section[id]{scroll-margin-top:24px}
 .skip{position:fixed;top:-100px;left:20px;z-index:12;background:white;padding:12px}
 .skip:focus{top:12px}
 header{position:relative;background:var(--paper);border-bottom:1px solid var(--line);z-index:2}
-.bar,.brand,nav,.repo,.actions,.compat,.tagline,.primary,.secondary,.playhead,.modes,.player h2,.transport,.trackfile{display:flex;align-items:center}
+.bar,.brand,nav,.actions,.compat,.tagline,.primary,.secondary,.playhead,.modes,.player h2,.transport,.trackfile{display:flex;align-items:center}
 .bar{height:78px;justify-content:space-between}
 .brand{gap:10px;font:800 24px/1 Manrope,sans-serif;letter-spacing:-1.25px}
 nav{gap:clamp(20px,3.3vw,47px);font-size:16px;font-weight:570;color:#464356}
 nav a{padding:12px 0}
-.repo{font-size:15px;font-weight:650;gap:9px;border:1px solid #dcdbe8;border-radius:11px;padding:8px 12px 8px 15px;background:white}
-.repo:hover,.secondary:hover{border-color:#ac94fc}
-.repo .icon{width:16px;height:16px}
+.secondary:hover{border-color:#ac94fc}
 #menu{display:none}
 .intro{background:radial-gradient(ellipse at 78% 32%,#eae4ff 0,transparent 51%),linear-gradient(var(--paper) 0%,#f7f6ff 73%,white 100%);overflow:hidden;padding-bottom:40px}
 .hero{display:grid;grid-template-columns:47% 53%;align-items:center;min-height:clamp(462px,37.5vw,542px);position:relative;padding:48px 0 56px}
@@ -82,7 +80,6 @@ h1{font:800 clamp(78px,7.9vw,110px)/1.12 Manrope,sans-serif;letter-spacing:-.061
 @media(max-width:800px){
  .bar{height:68px}
  #menu{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}
- .repo{margin-left:auto;margin-right:15px}
  nav{display:none;position:absolute;top:100%;left:0;width:100%;padding:12px 32px 20px;background:white;box-shadow:0 14px 18px #231b4512}
  nav.open{display:grid;gap:0}
  .wrap{width:calc(100% - 48px)}
@@ -115,8 +112,6 @@ h1{font:800 clamp(78px,7.9vw,110px)/1.12 Manrope,sans-serif;letter-spacing:-.061
  .brand{gap:7px;font-size:21px}
  .brand img{width:29px;height:29px}
  .bar{height:62px}
- .repo{font-size:13px;padding:5px 9px;gap:5px;margin-right:12px}
- .repo svg:first-child{width:16px}
  .playhead{align-items:stretch;flex-direction:column;gap:12px}
  .player{padding:18px;border-radius:18px}
  .player h2{font-size:19px;gap:7px}
@@ -135,7 +130,6 @@ h1{font:800 clamp(78px,7.9vw,110px)/1.12 Manrope,sans-serif;letter-spacing:-.061
  .player{padding:14px}
  .modes button{font-size:13px}
  .actions a{font-size:14px}
- .repo .icon{display:none}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

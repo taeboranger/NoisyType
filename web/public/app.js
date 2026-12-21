@@ -100,6 +100,16 @@ document.querySelectorAll('[data-track]').forEach(button => {
     if(resume) start();
   };
 });
+const release = $('#release');
+function showRelease() {
+  if (location.hash === '#release') release.open = true;
+}
+document.querySelectorAll('a[href="#release"]').forEach(link => {
+  link.addEventListener('click', () => { release.open = true; });
+});
+window.addEventListener('hashchange', showRelease);
+showRelease();
+
 const steps = [...document.querySelectorAll('.step')];
 const tabs = [...document.querySelectorAll('.steps a')];
 let page = 0;

@@ -21,7 +21,6 @@
 <header><div class="wrap bar">
   <a class="brand" href="#top" translate="no"><img src="/logo.svg" width="35" height="35" alt="">NoisyType</a>
   <nav id="nav" aria-label="주요 메뉴"><a href="#listen">소리 비교</a><a href="#guide">사용법</a><a href="#results">효과와 원리</a><a href="#faq">자주 묻는 질문</a></nav>
-  <a class="repo" href="https://github.com/taeboranger/NoisyType" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.36-3.91-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.71 1.26 3.37.96.1-.75.4-1.26.74-1.55-2.57-.3-5.28-1.29-5.28-5.74 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.47.11-3.07 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.8 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.23 2.78.11 3.07.75.82 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7"/></svg> GitHub<svg class="icon" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
   <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="메뉴 열기"><svg class="icon" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button>
 </div></header>
 <main id="main">
@@ -34,7 +33,7 @@
       <p>내 키보드와 비슷한 타건음을 섞어<br>방송 중 입력한 내용을 소리로 추측하기 어렵게 해요.</p>
       <div class="actions"><a class="primary" href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip"><svg class="icon" aria-hidden="true"><use href="#down"/></svg>Windows용 다운로드</a>
       <a class="secondary" href="#guide">설치 가이드<svg class="icon" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a></div>
-      <div class="compat"><a href="https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.3">v0.6.0 Beta 3</a><span>Windows x64</span><span>OBS 33.0.3</span></div>
+      <div class="compat"><a href="#release">v0.6.0 Beta 3</a><span>Windows x64</span><span>OBS 33.0.3</span></div>
     </div>
     <div class="visual" aria-hidden="true">
       <svg class="pulse" viewBox="0 0 760 360" fill="none"><g stroke="currentColor" stroke-linecap="round" stroke-width="4"><path d="M10 185h1m10-6v12m10-29v46m10-70v94m10-80v66m10-43v20m10-46v72m10-102v132m10-86v40m10-47v54m10-93v132m10-103v74m10-46v18M620 175v20m10-42v64m10-45v26m10-51v76m10-115v154m10-110v66m10-48v30m10-78v126m10-100v74m10-55v36m10-26v16m10-43v70m10-49v28m10-19v10m10-5h1"/></g></svg>
@@ -144,8 +143,8 @@
  <details><summary>설치했는데 필터가 없거나 움직이지 않아요.</summary>
  <p>OBS를 완전히 종료한 뒤 <a href="#install">설치 경로</a>를 확인하세요. DLL이 64bit 폴더 안에 있는지 확인하고 OBS를 다시 실행하세요. <a href="https://obsproject.com/kb/plugins-guide">OBS 플러그인 설치 안내</a>도 참고할 수 있어요.</p>
  <p>필터 목록에서 눈 아이콘이 켜져 있는지, 마이크 음소거를 해제했는지, 보정 후 ‘켜기’를 눌렀는지 확인하세요. 소음 억제가 타건음을 이미 제거했다면 추가음이 나오지 않는 것이 정상입니다. ‘감지’와 ‘예약’은 실제 재생 횟수와 다를 수 있으니 녹화본도 확인하세요.</p></details>
- <details><summary>샘플 레이트를 바꾸면 다시 보정해야 하나요?</summary>
- <p>아니요. 베타 2에서 저장한 샘플도 그대로 쓸 수 있어요. 업데이트할 때 OBS에 추가한 필터를 삭제하지 마세요. 같은 필터에서 ‘켜기’를 누르면 이전 샘플을 사용합니다.</p>
+ <details id="release"><summary>베타 3에서 무엇이 바뀌었나요?</summary>
+ <p>이제 OBS의 44.1 kHz와 48 kHz 설정을 자동으로 인식해요. 샘플 레이트만 바꿨다면 다시 보정할 필요 없이 베타 2에서 저장한 샘플을 그대로 쓸 수 있어요. 업데이트할 때 OBS에 추가한 필터를 삭제하지 마세요. 같은 필터에서 ‘켜기’를 누르면 이전 샘플을 사용합니다.</p>
  <p>OBS가 보내는 샘플 레이트에 맞춰 감지에 쓰는 소리와 추가음만 변환해요. 현재 값은 OBS 필터의 <strong>고급 설정 → 통계 보기 → 상태 새로고침</strong>에서 확인하세요.</p></details>
  <details><summary>투컴이나 오디오 인터페이스를 사용해도 되나요?</summary>
  <p>송출 PC의 OBS에서 마이크가 별도 오디오 소스로 들어오면 그 소스에 필터를 추가하세요. 게임 소리와 이미 섞인 입력은 감지 오류가 늘 수 있어요. 게임 PC에서 타이핑한다면 송출 PC의 키보드 보조는 꺼 두세요.</p></details>
@@ -162,5 +161,5 @@
  </div>
 </section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#top"><img src="/logo.svg" width="27" height="27" alt="">NoisyType</a><a href="https://github.com/taeboranger/NoisyType">GitHub</a><a href="https://github.com/taeboranger/NoisyType/releases">릴리스</a><a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip">Windows용 다운로드</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="/logo.svg" width="27" height="27" alt="">NoisyType</a><a href="#release">릴리스 노트</a><a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip">Windows용 다운로드</a></div></footer>
 </body></html>

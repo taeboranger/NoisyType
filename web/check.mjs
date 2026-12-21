@@ -10,6 +10,9 @@ for (const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (link.startsWith('/')) assert(existsSync((/^\/(images|audio)\//.test(link)?'docs':'web/public')+link),link);
 }
 const zip = readme.match(/https:\/\/github\.com\/taeboranger\/NoisyType\/releases\/download\/[^)]+\.zip/)[0];
+for (const [,link] of html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)) {
+  assert.equal(link,zip,'Only direct ZIP downloads should link to GitHub');
+}
 const downloads = [...html.matchAll(/href="([^"]+\.zip)"/g)].map(m=>m[1]);
 assert(downloads.length && downloads.every(url=>url===zip), 'Check every website ZIP link against README');
 assert(read('build.ps1').includes(zip.split('/').pop()), 'Build and download filenames must agree');
