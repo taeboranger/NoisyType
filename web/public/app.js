@@ -125,7 +125,7 @@ function navigate(hash) {
   if(location.hash!==hash) history.pushState(null,'',hash);
   guide(true);
 }
-tabs.forEach(t=>t.onclick=e=>{
+[...tabs,...document.querySelectorAll('a[href="#guide"],a[href="#install"]:not(.steps a)')].forEach(t=>t.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
   e.preventDefault(); navigate(t.hash);
 });

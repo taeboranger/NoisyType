@@ -28,8 +28,9 @@ jobs:
           docker run --name preview --user 101:101 --read-only --cap-drop ALL --tmpfs /tmp -d -p 127.0.0.1:8080:8080 noisytype-test
           trap 'docker logs preview' EXIT
           base=http://127.0.0.1:8080
-          curl --retry 5 --retry-connrefused -fsS "$base/healthz"
-          curl -fsS "$base/" | grep -F NoisyType
+          curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 3 -fsS "$base/healthz"
+          curl -fsS "$base/" -o "$RUNNER_TEMP/index.html"
+          grep -Fq NoisyType "$RUNNER_TEMP/index.html"
           test "$(curl -fsS "$base/version.txt")" = "$GITHUB_SHA"
           test "$(curl -fsS -o /dev/null -w '%{http_code}' -r 0-15 "$base/audio/v6-on.mp3")" = 206
           curl -fsS "$base/images/v6-live.png" -o /dev/null
