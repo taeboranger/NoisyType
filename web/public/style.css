@@ -209,3 +209,33 @@ footer .brand{margin-right:auto;font-size:19px}
  footer .brand{flex:0 0 100%}
  .stepNav{gap:12px}
 }
+
+.compat a{color:#5d31c8;font-weight:660}
+.player h2 small{font-size:14px;font-weight:540;color:var(--muted);letter-spacing:0}
+.hosts{margin-top:22px;display:inline-flex;gap:4px;padding:5px;border-radius:14px;background:#efedf8}
+.hosts button{padding:10px 22px;font-weight:670;border-radius:10px;line-height:1.5;color:#544f68}
+.hosts button[aria-pressed=true]{background:white;color:#5d31c8;box-shadow:0 2px 6px #2112511c}
+.hosts+nav.steps{margin-top:16px}
+#download{scroll-margin-top:120px}
+#download a{white-space:nowrap;padding-inline:16px;gap:7px}
+.path code,.step>*{min-width:0}
+#filter img{width:448px}
+@media(max-width:1070px){
+ #download a{font-size:15px;padding-inline:10px}
+ .player h2 small{font-size:12px}
+ .player h2{gap:6px;font-size:19px}
+ .modes button{padding-inline:11px}
+}
+@media(max-width:800px){
+ #download a{font-size:14px;padding-inline:8px}
+ .player h2{flex-wrap:wrap}
+}
+@media(max-width:700px){
+ #download a{flex:auto;gap:5px;font-size:clamp(12px,3.8vw,15px);padding-inline:5px}
+ #download svg{width:16px}
+ .hosts{display:flex}
+ .hosts button{flex:1;font-size:15px;padding-inline:4px}
+ .tree pre{font-size:clamp(12px,3.4vw,15px)}
+ .modes button{padding-inline:1px}
+}
+@media(max-width:365px){#download svg{display:none}}

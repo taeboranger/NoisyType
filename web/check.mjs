@@ -17,13 +17,20 @@ for (const file of ['app.js','style.css']) {
   const hash=createHash('sha256').update(read('web/public/'+file).replace(/\r\n/g,'\n')).digest('hex').slice(0,10);
   assert(html.includes('/'+file+'?v='+hash), 'Update cached asset URL to /'+file+'?v='+hash);
 }
-const zip = readme.match(/https:\/\/github\.com\/taeboranger\/NoisyType\/releases\/download\/[^)]+\.zip/)[0];
-for (const [,link] of html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)) {
-  assert.equal(link,zip,'Only direct ZIP downloads should link to GitHub');
+const zips = [...readme.matchAll(/https:\/\/github\.com\/taeboranger\/NoisyType\/releases\/download\/[^)]+\.zip/g)].map(m=>m[0]);
+assert.equal(new Set(zips).size,2);
+const downloads = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)].map(m=>m[1]);
+assert.deepEqual(new Set(downloads), new Set(zips), 'Only the two README downloads should link to GitHub');
+for (const host of ['obs','fs']) {
+  const url=zips.find(url=>url.includes('FreecShotPlus')===(host==='fs'));
+  assert(html.includes('data-download="'+host+'" href="'+url+'"'));
+  assert(html.includes('data-host="'+host+'"'));
+  assert(html.split('data-for="'+host+'"')[1].split('</div>')[0].includes(url));
+  assert(read('build.ps1').includes(url.split('/').pop()));
 }
-const downloads = [...html.matchAll(/href="([^"]+\.zip)"/g)].map(m=>m[1]);
-assert(downloads.length && downloads.every(url=>url===zip), 'Check every website ZIP link against README');
-assert(read('build.ps1').includes(zip.split('/').pop()), 'Build and download filenames must agree');
+for (const image of ['obs-filter.svg','freecshot-filter.svg']) {
+  assert(html.includes('/images/'+image) && readme.includes('docs/images/'+image));
+}
 for(const text of [html, readme]) {
   assert(text.includes('44.1 kHz') && text.includes('자동으로 인식'), 'Explain automatic sample rates');
   assert(!/48 kHz(?:<\/strong>|\*\*)?로 맞추/.test(text), 'Remove mandatory 48 kHz step');

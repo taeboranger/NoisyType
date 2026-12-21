@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="310" viewBox="0 0 448 310" role="img">
+<title>OBS Studio에서 마이크 옆 ⋮ 메뉴에서 필터 선택 후 더하기 버튼으로 NoisyTyping 추가</title>
+<g font-family="Malgun Gothic,Apple SD Gothic Neo,sans-serif" font-size="16" fill="#fff">
+  <rect width="448" height="310" rx="16" fill="#191d28"/>
+  <text x="22" y="32" font-weight="bold">OBS Studio · 오디오 믹서</text>
+  <rect x="20" y="48" width="408" height="62" rx="8" fill="#2b3140"/>
+  <text x="34" y="84">마이크/Aux</text>
+  <path d="M148 79H327" stroke="#495164" stroke-width="6" stroke-linecap="round"/>
+  <path d="M148 79H293" stroke="#55bbff" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="293" cy="79" r="7"/>
+  <rect x="360" y="57" width="44" height="44" rx="8" fill="none" stroke="#83ebd7" stroke-width="2.5"/>
+  <g fill="white"><circle cx="382" cy="70" r="2.5"/><circle cx="382" cy="79" r="2.5"/><circle cx="382" cy="88" r="2.5"/></g>
+  <path d="M382 101v28h-24" stroke="#83ebd7" stroke-width="2" fill="none"/>
+  <text x="348" y="135" text-anchor="end" fill="#83ebd7" font-weight="bold">① 마이크 옆 ⋮ 메뉴에서 필터</text>
+  <path d="M20 155h408" stroke="#485062"/>
+  <text x="22" y="184" font-weight="bold">오디오 필터</text>
+  <rect x="20" y="200" width="44" height="44" rx="8" fill="none" stroke="#83ebd7" stroke-width="2.5"/>
+  <path d="M42 212v20m-10-10h20" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M76 222h24m-7-6 7 6-7 6" stroke="#83ebd7" stroke-width="2" fill="none"/>
+  <rect x="112" y="200" width="316" height="44" rx="8" fill="#254a49"/>
+  <text x="270" y="228" text-anchor="middle" font-weight="bold" font-size="15">NoisyTyping · 타건음 마스킹 (실험용)</text>
+  <text x="21" y="279" fill="#83ebd7" font-weight="bold">② 추가</text>
+  <text x="270" y="279" fill="#83ebd7" text-anchor="middle" font-weight="bold">③ NoisyTyping 선택</text>
+</g></svg>

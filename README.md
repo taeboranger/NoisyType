@@ -1,18 +1,33 @@
 # NoisyType
 
-방송 마이크에 키보드 소리가 들릴 때, 내 키보드와 비슷한 타건음을 더해 실제 입력을 소리만으로 알아내기 어렵게 만드는 OBS 필터입니다. OBS에서는 **NoisyTyping**이라는 이름으로 표시됩니다.
-
-**[Windows용 V6 베타 3 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip)** · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.3)
-
-> 실험용 베타입니다. 실제 타건음이 그대로 들릴 수 있습니다.
+방송 마이크에 키보드 소리가 들어올 때 내 키보드와 비슷한 소리를 더하는 필터입니다. 목소리 크기는 그대로 두고, 소리만으로 어떤 키를 눌렀는지 추측하기 어렵게 합니다. 두 프로그램 모두 필터 이름은 **NoisyTyping**입니다.
 
 ## 1. 사용법
 
-Windows x64에서 **OBS Studio 33.0.3 일반 설치판**을 기준으로 테스트했습니다. **OBS 오디오 설정은 그대로 두세요.** 모노와 스테레오에서 44.1 kHz와 48 kHz를 자동으로 인식합니다.
+**쓰는 방송 프로그램에 맞는 ZIP 하나만 받으세요.** Windows 64비트용입니다.
 
-### 처음 한 번만 설치하기
+| 방송 프로그램 | 다운로드 | 테스트한 버전 |
+| --- | --- | --- |
+| OBS Studio | [OBS용 베타 3 받기](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip) | 33.0.3 일반 설치판 |
+| 프릭샷 플러스 | [프릭샷 플러스용 미리보기 1 받기](https://github.com/taeboranger/NoisyType/releases/download/freecshot-v0.6.0-preview.1/NoisyType-FreecShotPlus-V6-preview.1-windows-x64.zip) | 1.26.31216.32125 |
 
-1. OBS를 완전히 종료하고 위의 Windows용 ZIP을 내려받아 압축을 풉니다.
+그림으로 따라 하기 · [OBS 설치](https://noisytype.anyproject.dev/#obs-install) · [프릭샷 플러스 설치](https://noisytype.anyproject.dev/#fs-install) · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3)
+
+> 두 버전 모두 실험용입니다. 실제 타건음이 그대로 들릴 수 있습니다. 오디오 설정은 그대로 두세요. 모노와 스테레오에서 44.1 kHz와 48 kHz를 자동으로 인식합니다. 키보드 보조 앱은 처음에는 실행하지 않아도 됩니다.
+
+### 프릭샷 플러스에 설치하기
+
+1. 프릭샷 플러스를 종료하고 프릭샷 플러스용 ZIP을 풉니다.
+2. 파일 탐색기 주소창에 `%LOCALAPPDATA%\SOOPStudio\SOOPStudio`를 붙여 넣으세요. 이곳에 `bin`과 `data` 폴더가 있는지 확인합니다. 없다면 [다른 설치 경로 찾기](FREECSHOT.md)를 참고하세요.
+3. 압축을 푼 **SOOPStudio 안의 `obs-plugins`와 `data` 두 폴더**를 2번 위치에 복사합니다. 기존 폴더와 합치세요.
+4. 프릭샷 플러스를 여세요. 오디오 믹서가 보이지 않으면 왼쪽 아래 **헤드폰**을 누르세요. **마이크/Aux** 음량 막대 오른쪽의 **필터** 버튼을 누르세요. 마이크 이름 옆 모니터링 버튼은 그대로 두세요.
+5. 왼쪽 아래 **+ → NoisyTyping · 타건음 마스킹 (실험용) → 확인**을 누르세요. [공통 보정 단계](#두-프로그램-공통--방송-전-10초-보정하기)로 넘어가세요.
+
+![프릭샷 플러스의 마이크 필터 버튼과 추가 메뉴 위치 안내도](docs/images/freecshot-filter.svg)
+
+### OBS Studio에 설치하기
+
+1. OBS를 완전히 종료하고 OBS용 ZIP을 내려받아 압축을 풉니다.
 2. 파일 탐색기 주소창에 `C:\ProgramData\obs-studio\plugins`를 붙여 넣습니다. 폴더가 없으면 만듭니다.
 3. 압축을 푼 폴더 안에서 **`NoisyTyping` 폴더 전체**를 그곳에 복사합니다. `KeyboardActivity.exe`는 선택 사항이라 따로 실행하지 않아도 됩니다.
 4. OBS를 열고 **오디오 믹서 → 마이크 옆 ⋮ → 필터 → + → NoisyTyping · 타건음 마스킹 (실험용)**을 선택합니다. 소음 억제나 게이트를 쓴다면 그 아래에 두세요. 그래야 해당 필터들을 거쳐 실제로 남은 소리에 반응합니다.
@@ -26,9 +41,11 @@ C:\ProgramData\obs-studio\plugins\NoisyTyping\data\locale\ko-KR.ini
 
 기존 사용자는 OBS를 종료한 뒤 같은 경로에 새 `NoisyTyping` 폴더를 덮어쓰세요. 저장된 샘플을 유지하려면 OBS에 추가한 필터를 삭제하지 마세요.
 
-### 방송 전 10초 보정하기
+![OBS 마이크의 점 세 개 메뉴와 필터 추가 방법 안내도](docs/images/obs-filter.svg)
 
-필터의 **전용 패널 열기**를 누르거나 OBS의 **독 → NoisyTyping**을 엽니다. 필터를 여러 마이크에 추가했다면 패널 위쪽에서 방송에 쓰는 마이크를 선택하세요.
+### 두 프로그램 공통 · 방송 전 10초 보정하기
+
+소음 억제나 게이트를 쓴다면 NoisyTyping을 그 아래에 두세요. 필터의 **전용 패널 열기**를 누르세요. OBS에서는 상단 **독 → NoisyTyping**으로도 열 수 있습니다. 필터를 여러 마이크에 추가했다면 패널 위쪽에서 방송에 쓰는 마이크를 선택하세요.
 
 마이크와 키보드를 평소 위치에 놓고 음악을 잠시 꺼 주세요. **보정 때 수집한 짧은 소리는 이 PC에 자동 저장되고 실제 방송에 쓰입니다.** 말하거나 민감한 내용을 입력하지 말고 평소 속도로 여러 키를 눌러 주세요.
 
@@ -42,7 +59,7 @@ C:\ProgramData\obs-studio\plugins\NoisyTyping\data\locale\ko-KR.ini
 
 ### 다음 방송에서 이전 샘플 쓰기
 
-**다음부터는 ‘켜기’만 누르세요.** V6 베타 2부터 보정이 끝나면 해당 필터의 **이전 샘플**에 자동 저장됩니다. OBS를 다시 열면 같은 필터가 샘플을 불러오고 꺼진 상태로 기다립니다. 베타 2에서 저장한 샘플도 그대로 쓸 수 있어요. 샘플 레이트만 바꿨다면 다시 보정할 필요가 없습니다.
+**다음부터는 ‘켜기’만 누르세요.** 보정이 끝나면 해당 필터의 **이전 샘플**에 자동 저장됩니다. 방송 프로그램을 다시 열면 같은 필터가 샘플을 불러오고 꺼진 상태로 기다립니다. OBS와 프릭샷은 샘플과 프리셋을 따로 저장해요. 다른 프로그램으로 바꾸면 처음 한 번은 다시 보정하세요. 샘플 레이트만 바꿨다면 다시 보정할 필요가 없습니다.
 
 <img src="https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/images/v6-previous.png" width="384" alt="OBS를 다시 열었을 때 이전 샘플을 불러왔다는 안내와 활성화된 켜기 버튼">
 
@@ -54,7 +71,7 @@ C:\ProgramData\obs-studio\plugins\NoisyTyping\data\locale\ko-KR.ini
 
 ### 잘 되는지 확인하기
 
-OBS에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비슷한 속도로 타이핑해 보세요. 켜진 구간에서 패널에 **방금 키보드 소리에 추가음을 섞었어요**가 뜨고, 녹화본에서 타건이 조금 더 촘촘하게 들리면 작동한 것입니다.
+방송 프로그램에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비슷한 속도로 타이핑해 보세요. 켜진 구간에서 패널에 **방금 키보드 소리에 추가음을 섞었어요**가 뜨고, 녹화본에서 타건이 조금 더 촘촘하게 들리면 작동한 것입니다.
 
 <details>
 <summary><strong>고급 설정 화면 보기</strong> · 보라색 막대로 추가음 확인하기</summary>
@@ -81,12 +98,13 @@ OBS에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비�
 <details>
 <summary>키보드 보조, 투컴 방송, 프리셋과 제거 방법</summary>
 
-- **키보드 보조**는 기본으로 꺼져 있습니다. OBS가 실행되는 PC에서 타이핑한다면 ZIP에 들어 있는 `KeyboardActivity.exe`를 실행하고 **고급 설정 → 키보드 보조**를 켜세요. 연결 중에는 최근 키보드 활동과 마이크의 타건음이 함께 감지될 때만 소리를 더합니다. 앱 창을 닫으면 마이크 감지만 사용합니다.
+- **키보드 보조**는 기본으로 꺼져 있습니다. 방송 프로그램이 실행되는 PC에서 타이핑한다면 ZIP에 들어 있는 `KeyboardActivity.exe`를 실행하고 **고급 설정 → 키보드 보조**를 켜세요. 연결 중에는 최근 키보드 활동과 마이크의 타건음이 함께 감지될 때만 소리를 더합니다. 앱 창을 닫으면 마이크 감지만 사용합니다.
 - 보조 앱은 다른 프로그램에서 타이핑할 때도 작동합니다. 어떤 키를 눌렀는지 기록하지 않고 최근 입력 여부와 앱 연결 상태만 로컬 공유 메모리로 전달합니다. 같은 로그인 세션의 다른 프로그램도 이 상태를 읽을 수 있습니다.
 - **투컴 방송**에서 게임 PC와 송출 PC가 다르면 키보드 보조를 꺼 두세요. 송출 PC에 들어오는 마이크 소스에 필터를 추가하면 됩니다. 게임 소리까지 섞인 입력은 오인이 늘 수 있습니다.
 - **설정 프리셋 3개**는 추가음 크기, 확률, 민감도, 키보드 보조를 저장합니다. **이전 샘플**은 보정 전용으로 따로 관리됩니다.
-- **저장 위치**는 `%LOCALAPPDATA%\NoisyTyping\Samples`입니다. 보정에서 추린 짧은 소리와 감지 기준을 Windows 사용자 계정으로 암호화해 필터별로 저장합니다. 방송 중 마이크 소리를 파일에 계속 기록하지 않습니다. 보정할 때 말하면 짧은 목소리가 샘플에 남을 수 있습니다.
-- **제거**하려면 먼저 이전 샘플을 삭제한 뒤 OBS에서 필터를 제거하세요. OBS와 보조 앱을 종료하고 설치할 때 복사한 `NoisyTyping` 폴더를 삭제하세요. 필터를 먼저 제거했다면 위 저장 위치에 `.ntc` 파일이 남을 수 있습니다.
+- **OBS 저장 위치**는 `%LOCALAPPDATA%\NoisyTyping\Samples`입니다. 보정에서 추린 짧은 소리와 감지 기준을 Windows 사용자 계정으로 암호화해 필터별로 저장합니다. 방송 중 마이크 소리를 파일에 계속 기록하지 않습니다. 보정할 때 말하면 짧은 목소리가 샘플에 남을 수 있습니다.
+- 프릭샷의 저장 위치와 제거 방법은 [프릭샷 플러스 안내](FREECSHOT.md#제거)를 참고하세요.
+- **OBS에서 제거**하려면 먼저 이전 샘플을 삭제한 뒤 OBS에서 필터를 제거하세요. OBS와 보조 앱을 종료하고 설치할 때 복사한 `NoisyTyping` 폴더를 삭제하세요. 필터를 먼저 제거했다면 위 저장 위치에 `.ntc` 파일이 남을 수 있습니다.
 
 </details>
 
@@ -99,6 +117,8 @@ OBS에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비�
 ## 3. 효과
 
 ### 필터를 켜면 어떻게 들릴까요?
+
+아래 비교 음원과 수치는 OBS로 테스트한 결과입니다. 프릭샷 플러스도 같은 V6 엔진을 쓰지만 입력 추정 정확도는 따로 측정하지 않았습니다.
 
 **[▶ 22초로 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3)** · 같은 7초 구간을 미적용 → V6 적용 → 좌우 동시 비교 순으로 들려줍니다. 15초부터는 **왼쪽이 미적용, 오른쪽이 V6 적용**입니다. [MP3 다운로드](https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/audio/v6-quick.mp3)
 
@@ -144,6 +164,8 @@ Windows x64, OBS Studio 33.0.3, Visual Studio 2022의 C++ 데스크톱 개발 �
 ```powershell
 .\build.ps1
 ```
+
+프릭샷 플러스용은 OBS 대신 위에서 확인한 프릭샷 플러스 버전을 설치한 뒤 `.\build.ps1 -FreecShot`을 실행하세요. 설치 경로가 다르면 `-ObsBin`에 해당 프로그램의 `bin\64bit` 경로를 지정하세요.
 
 OBS를 다른 위치에 설치했다면 `.\build.ps1 -ObsBin 'D:\obs-studio\bin\64bit'`처럼 지정하세요. 처음 실행하면 OBS와 Qt 개발 파일을 다운로드하고 SHA-256을 확인합니다. 빌드 후 샘플 레이트 변환 테스트, OBS 필터 통합 테스트, Qt 패널 테스트, 키보드 보조 앱 자체 테스트가 통과하면 `dist`에 Windows용 ZIP을 만듭니다. 테스트는 동작을 확인하며 보안 효과를 측정하지는 않습니다.
 

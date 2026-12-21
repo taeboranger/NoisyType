@@ -113,9 +113,19 @@ showRelease();
 const steps = [...document.querySelectorAll('.step')];
 const tabs = [...document.querySelectorAll('.steps a')];
 let page = 0;
+let host = 'obs';
+const hosts = document.querySelectorAll('[data-host]');
+const guideHash = () => location.hash.slice(1).replace(/^(fs|obs)-/, '');
+function selectHost(value) {
+  host=value;
+  hosts.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.host===host)));
+  document.querySelectorAll('[data-for]').forEach(el=>{el.hidden=el.dataset.for!==host});
+}
+$('.hosts').hidden=false;
 function guide(scroll) {
-  const hash=location.hash.slice(1);
-  page=Math.max(0, steps.findIndex(el=>el.id===hash));
+  const selected=location.hash.match(/^#(fs|obs)-/);
+  selectHost(selected ? selected[1] : host);
+  page=Math.max(0, steps.findIndex(el=>el.id===guideHash()));
   steps.forEach((step,i)=>{
     step.hidden=i!==page;
     if(i===page) tabs[i].setAttribute('aria-current','step');
@@ -128,10 +138,11 @@ function guide(scroll) {
   if(scroll) $('#guide').scrollIntoView();
 }
 function updateGuide() {
-  const relevant=location.hash==='#guide'||tabs.some(t=>t.hash===location.hash);
+  const relevant=guideHash()==='guide'||steps.some(step=>step.id===guideHash());
   if(relevant) guide(true);
 }
-function navigate(hash) {
+function navigate(anchor,selected=host) {
+  const hash='#'+selected+'-'+anchor.slice(1);
   if(location.hash!==hash) history.pushState(null,'',hash);
   guide(true);
 }
@@ -142,19 +153,30 @@ function navigate(hash) {
 $('#prev').onclick=()=>navigate(tabs[page-1].hash);
 $('#next').onclick=()=>navigate(tabs[(page+1)%tabs.length].hash);
 window.addEventListener('hashchange',updateGuide);
-guide(tabs.some(t=>t.hash===location.hash));
-$('#pathcopy').onclick=async ()=>{
-  let message;
-  try {
-    await navigator.clipboard.writeText($('.path code').textContent);
-    message='복사됨';
-  } catch {
-    const r=document.createRange();
-    r.selectNodeContents($('.path code'));
-    const selection=getSelection();
-    selection.removeAllRanges();selection.addRange(r);
-    message='직접 복사';
-  }
-  $('#pathcopy span').textContent=message;
-  setTimeout(()=>{$('#pathcopy span').textContent='복사'},2200);
-};
+guide(steps.some(step=>step.id===guideHash()) || guideHash()==='guide');
+hosts.forEach(b=>b.onclick=()=>navigate(tabs[page].hash,b.dataset.host));
+document.querySelectorAll('[data-download]').forEach(link=>{
+  link.addEventListener('click',()=> {
+    selectHost(link.dataset.download);
+    if (steps.some(step=>step.id===guideHash()) || guideHash()==='guide')
+      history.replaceState(null,'','#'+host+'-install');
+    guide(false);
+  });
+});
+document.querySelectorAll('.path button').forEach(button=>{
+  const code=button.previousElementSibling;
+  const label=button.querySelector('span');
+  button.onclick=async ()=>{
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      label.textContent='복사됨';
+    } catch {
+      const r=document.createRange();
+      r.selectNodeContents(code);
+      const selection=getSelection();
+      selection.removeAllRanges();selection.addRange(r);
+      label.textContent='직접 복사';
+    }
+    setTimeout(()=>{label.textContent='복사'},2200);
+  };
+});
