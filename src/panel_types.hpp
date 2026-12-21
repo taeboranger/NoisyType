@@ -116,7 +116,7 @@ struct Target {
     Source lock() const {return Source(obs_weak_source_get_source(filter.get()),obs_source_release);}
     static void collect(obs_source_t *src,obs_source_t *f,void *context) {
         auto id=obs_source_get_id(f);
-        if(!id || std::string_view(id)!="noisytyping_filter" || !obs_obj_get_data(f)) return;
+        if(!id || std::string_view(id)!=ntFilterId || !obs_obj_get_data(f)) return;
         QString name=QString::fromUtf8(obs_source_get_name(src));
         QString label=QString::fromUtf8(obs_source_get_name(f));
         if(!label.isEmpty() && !label.startsWith("NoisyTyping ·")) name+="  /  "+label;

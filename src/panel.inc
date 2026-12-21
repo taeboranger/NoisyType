@@ -224,7 +224,7 @@ class Panel final : public QScrollArea {
         bool confirm=now<confirmUntil;
         Source mic(obs_weak_source_get_source(targets[sources->currentIndex()].mic.get()),obs_source_release);
         const bool muted=mic && obs_source_muted(mic.get());
-        const char *title=!enabled?"OBS 필터 꺼짐":!supported?"지원하지 않는 입력":!receiving?"입력 대기":
+        const char *title=!enabled?NT_HOST_LABEL " 필터 꺼짐":!supported?"지원하지 않는 입력":!receiving?"입력 대기":
             typing?(capturing?"보정 중":ready?"보정 완료":"보정 다시 필요"):
             measuring?labels[m]:live?"Noisy Typing 켜짐":"Noisy Typing 꺼짐";
         state->setText(title);
@@ -248,8 +248,8 @@ class Panel final : public QScrollArea {
         progress->setValue(capturing ? meter.ms.load() : ready ? 10000 : 0);
         auto error=f->previous.error();
         QString tip;
-        if(!enabled) tip="OBS 필터 목록에서 눈 아이콘을 켜세요.";
-        else if(!supported) tip="OBS 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
+        if(!enabled) tip=NT_HOST_LABEL " 필터 목록에서 필터를 켜세요.";
+        else if(!supported) tip=NT_HOST_LABEL " 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
         else if(confirm) tip="다시 눌러 보정하세요. 성공하면 이전 샘플이 교체돼요.";
         else if(!receiving) tip="마이크 입력을 확인하세요. 소리가 들어오면 계속됩니다.";
         else if(typing && capturing) tip=QString("말없이 타이핑하세요  ·  %1초 남음  ·  %2개 수집").arg((10000-meter.ms+999)/1000).arg(n);
@@ -259,7 +259,7 @@ class Panel final : public QScrollArea {
         else if(measuring) tip="측정 중에는 원본이 통과합니다.";
         else if(!ready && error) tip=error;
         else if(!ready) tip="10초간 말없이 타이핑하세요. 보정 샘플은 이 PC에 자동 저장돼요.";
-        else if(muted) tip="OBS에서 이 마이크의 소리가 꺼져 있어요.";
+        else if(muted) tip=NT_HOST_LABEL "에서 이 마이크의 소리가 꺼져 있어요.";
         else if(!f->strength) tip="추가음 크기가 0%여서 원본만 통과합니다.";
         else if(shift) tip="키보드 소리 크기가 계속 달라지면 다시 보정하세요.";
         else if(!live && f->restored) tip="이전 샘플을 불러왔어요. ‘켜기’를 누르면 사용해요.";
@@ -296,7 +296,7 @@ class Panel final : public QScrollArea {
     }
 public:
     explicit Panel(const QString &settingsPath={})
-        : presets(settingsPath.isEmpty()?QSettings(QSettings::IniFormat,QSettings::UserScope,"NoisyTyping","Panel").fileName()
+        : presets(settingsPath.isEmpty()?QSettings(QSettings::IniFormat,QSettings::UserScope,NT_STORAGE,"Panel").fileName()
                                        :settingsPath,QSettings::IniFormat) {
         setObjectName("ntPanel");
         setFocusPolicy(Qt::StrongFocus);
@@ -517,7 +517,28 @@ public:
 };
 
 QPointer<Panel> panel;
+#ifdef NT_FREECSHOT
+// The host may not expose OBS docks. Create a normal Qt tool window only
+// when requested by the user, on the UI thread, owned by the filter dialog.
+bool panelAvailable() {
+    return qobject_cast<QApplication*>(QCoreApplication::instance())!=nullptr;
+}
+void registerPanel() {}
+void unregisterPanel() { delete panel.data(); }
 void openPanel(Filter *f) {
+    if(!panelAvailable()) return;
+    if(!panel) {
+        panel=new Panel;
+        panel->setParent(QApplication::activeModalWidget(),Qt::Window);
+        panel->setAttribute(Qt::WA_QuitOnClose,false);
+        panel->setAttribute(Qt::WA_DeleteOnClose);
+        panel->setWindowTitle("NoisyTyping · 프릭샷 플러스");
+        panel->resize(420,620);
+    }
+#else
+bool panelAvailable() {return !panel.isNull();}
+void openPanel(Filter *f) {
+#endif
     if(!panel) return;
     panel->choose(f);
     auto *dock=qobject_cast<QDockWidget*>(panel->parentWidget());
@@ -526,6 +547,7 @@ void openPanel(Filter *f) {
     target->raise();
     target->activateWindow();
 }
+#ifndef NT_FREECSHOT
 constexpr auto dockId="NoisyTyping.Monitor";
 void registerPanel() {
     if(!qobject_cast<QApplication*>(QCoreApplication::instance())) return;
@@ -546,3 +568,5 @@ void unregisterPanel() {
         if(remove) remove(dockId);
     }
 }
+
+#endif

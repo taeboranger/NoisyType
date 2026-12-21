@@ -62,8 +62,8 @@ int main(int argc,char **argv) {
         VERIFY(!answers->isVisible() && !extras->isVisible());
         auto *src=obs_source_create(gen.id,"마이크 / 오디오 인터페이스",nullptr,nullptr);
         auto *src2=obs_source_create(gen.id,"보조 마이크",nullptr,nullptr);
-        auto *filter=obs_source_create_private("noisytyping_filter","NoisyTyping · Test",nullptr);
-        auto *extra=obs_source_create_private("noisytyping_filter","NoisyTyping · Test",nullptr);
+        auto *filter=obs_source_create_private(ntFilterId,"NoisyTyping · Test",nullptr);
+        auto *extra=obs_source_create_private(ntFilterId,"NoisyTyping · Test",nullptr);
         VERIFY(src && filter && src2 && extra);
         obs_source_filter_add(src,filter);
         obs_source_filter_add(src2,extra);
@@ -292,6 +292,18 @@ int main(int argc,char **argv) {
         obs_source_release(src);obs_source_release(src2);
     }
     VERIFY(!panel);
+#ifdef NT_FREECSHOT
+    VERIFY(panelAvailable());
+    openPanel(nullptr);
+    VERIFY(panel && panel->isWindow() && panel->isVisible() && !panel->testAttribute(Qt::WA_QuitOnClose));
+    panel->close();
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    VERIFY(!panel);
+    openPanel(nullptr);
+    unregisterPanel();
+    VERIFY(!panel);
+    puts("FreecShot panel open, close, reopen and unload PASS");
+#endif
     {
         Panel restored("build/check-settings.ini");
         VERIFY(restored.findChild<QComboBox*>("slot")->itemText(0)=="게임 방송");

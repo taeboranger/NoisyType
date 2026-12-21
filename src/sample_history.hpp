@@ -74,7 +74,7 @@ public:
         auto root=qEnvironmentVariable("LOCALAPPDATA");
         auto id=QUuid(QString::fromUtf8(uuid));
         if(root.isEmpty() || id.isNull()) return {};
-        return QDir(root).filePath("NoisyTyping/Samples/"+id.toString(QUuid::WithoutBraces)+".ntc");
+        return QDir(root).filePath(NT_STORAGE "/Samples/"+id.toString(QUuid::WithoutBraces)+".ntc");
     }
     explicit SampleHistory(const char *uuid) : file(path(uuid)) {
         if(!file.isEmpty() && QFile::exists(file)) {

@@ -1,5 +1,6 @@
 #include <obs-module.h>
 #include "../src/activity.hpp"
+#include "../src/host.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -35,7 +36,7 @@ int main(int argc,char **argv) {
     gen.destroy=[](void*){};
     obs_register_source(&gen);
     auto *src=obs_source_create_private(gen.id,"generator",nullptr);
-    auto *filter=obs_source_create_private("noisytyping_filter","test",nullptr);
+    auto *filter=obs_source_create_private(ntFilterId,"test",nullptr);
     CHECK(src && filter && (obs_source_get_output_flags(filter)&OBS_SOURCE_AUDIO));
     obs_source_filter_add(src,filter);
     obs_source_add_audio_capture_callback(src,capture,nullptr);

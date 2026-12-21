@@ -1,6 +1,6 @@
 #include <obs-module.h>
 #include "engine.hpp"
-#define NT_UI_VERSION "V6 Beta 3"
+#include "host.hpp"
 #include "activity.hpp"
 #include <atomic>
 #include <cstdio>
@@ -12,7 +12,13 @@
 #include "sample_history.hpp"
 #pragma comment(lib, "bcrypt.lib")
 OBS_DECLARE_MODULE()
+#ifdef NT_FREECSHOT
+OBS_MODULE_AUTHOR("NoisyType")
+MODULE_EXPORT const char *obs_module_name(void) {return "NoisyType for FreecShot Plus";}
+MODULE_EXPORT const char *obs_module_description(void) {return "마이크 원음에 보정된 타건음을 더하는 오디오 필터";}
+#else
 MODULE_EXPORT const char *obs_module_description(void) {return "NoisyTyping · additive typing mask prototype";}
+#endif
 namespace {
 uint32_t seed() {
     uint32_t v=0;
@@ -168,7 +174,7 @@ constexpr const char *quickHelp=
     "<b>다음 방송에서도 쓸 수 있나요?</b><br>"
     "마지막 보정은 이 PC에 ‘이전 샘플’로 자동 저장돼요. 다음엔 ‘켜기’만 누르세요. 마이크를 옮겼다면 다시 보정하세요.<br><br>"
     "<b>추가음이 안 들려요</b><br>"
-    "보정 후 추가음 크기를 올려 OBS로 녹화해 보세요.<br><br>"
+    "보정 후 추가음 크기를 올려 " NT_HOST_LABEL "로 녹화해 보세요.<br><br>"
     "<b>키보드 보조가 꼭 필요한가요?</b><br>"
     "꺼도 마이크만으로 작동해요. 켜면 보조 앱이 연결된 동안 키보드 입력도 있어야 소리를 더해요.<br><br>"
     "<b>비밀번호를 입력해도 되나요?</b><br>"
@@ -201,7 +207,7 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
     const char *tip=nullptr;
     if(f && f->input==InputState::unsupported) {
         heading="지원하지 않는 입력";
-        tip="OBS 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
+        tip=NT_HOST_LABEL " 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
     } else if(typing) {
         if(insufficient || (f && !f->capturing && !ready)) {
             heading="샘플 부족";
@@ -322,7 +328,7 @@ obs_properties_t *properties(void *data) {
         obs_property_int_set_suffix(s,"%");
         return s;
     };
-    if(panel) button(p,"panel","NoisyTyping  ·  전용 패널 열기");
+    if(panelAvailable()) button(p,"panel","NoisyTyping  ·  전용 패널 열기");
     note(p,"state","입력 대기");
     button(p,"m4","보정 시작");
     button(p,"m0","켜기");
@@ -362,7 +368,7 @@ obs_properties_t *properties(void *data) {
 }
 bool obs_module_load(void) {
     obs_source_info info{};
-    info.id="noisytyping_filter";
+    info.id=ntFilterId;
     info.type=OBS_SOURCE_TYPE_FILTER;
     info.output_flags=OBS_SOURCE_AUDIO;
     info.get_name=[](void*) {return "NoisyTyping · 타건음 마스킹 (실험용)";};
