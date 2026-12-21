@@ -2,6 +2,7 @@
 #include "../src/activity.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -19,7 +20,9 @@ int main(int argc,char **argv) {
     CHECK(GetModuleFileNameW(GetModuleHandleW(L"obs.dll"),obsPath,32768));
     CHECK(AddDllDirectory(std::filesystem::path(obsPath).parent_path().c_str()));
     CHECK(obs_startup("en-US",nullptr,nullptr));
-    obs_audio_info audio{48000,SPEAKERS_STEREO};
+    const uint32_t hz=argc>3 ? uint32_t(std::atoi(argv[3])) : 48000;
+    const auto layout=argc>4 && std::string(argv[4])=="mono" ? SPEAKERS_MONO : SPEAKERS_STEREO;
+    obs_audio_info audio{hz,layout};
     CHECK(obs_reset_audio(&audio));
     obs_module_t *mod=nullptr;
     auto path=std::filesystem::absolute(argc>1 ? argv[1] : "build/Release/NoisyTyping.dll").u8string();
@@ -70,9 +73,9 @@ int main(int argc,char **argv) {
     CHECK(activity.expires);
     activity.heartbeat();
     // No real keyboard or mic access. Simulate the opt-in helper's heartbeat.
-    std::vector<float> in(960);
+    std::vector<float> in(hz/50);
     obs_source_audio a{};
-    a.frames=960; a.samples_per_sec=48000; a.speakers=SPEAKERS_STEREO;
+    a.frames=hz/50; a.samples_per_sec=hz; a.speakers=layout;
     a.format=AUDIO_FORMAT_FLOAT_PLANAR;
     a.data[0]=a.data[1]=reinterpret_cast<uint8_t*>(in.data());
     auto run=[&](){
@@ -82,7 +85,10 @@ int main(int argc,char **argv) {
         return captured==in;
     };
     CHECK(run());
-    for(int i=0;i<700;i++) in[100+i]=.12f*std::sin(.48f*i)*std::exp(-i/140.f);
+    for(size_t i=hz/480;i<in.size();++i) {
+        float sample=float(i-hz/480)*48000.f/hz;
+        if(sample<700) in[i]=.12f*std::sin(.48f*sample)*std::exp(-sample/140.f);
+    }
     CHECK(press("m4"));
     CHECK(desc("m0")=="켜기");
     CHECK(visible("m0") && visible("strength") && !visible("density"));
@@ -107,6 +113,9 @@ int main(int argc,char **argv) {
     CHECK(press("refresh"));
     std::string status=desc("numbers");
     printf("%s\n",status.c_str());
+    char expected[40];
+    std::snprintf(expected,sizeof(expected),"%.6g kHz",hz/1000.);
+    CHECK(status.find(expected)!=std::string::npos);
     CHECK(status.find("키보드 보조 1회")!=std::string::npos);
     CHECK(status.find(argc>2 ? argv[2] : "V6")!=std::string::npos);
     CHECK(status.find("두 번째 추가음 0회")!=std::string::npos);

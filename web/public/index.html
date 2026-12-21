@@ -32,9 +32,9 @@
       <div class="tagline"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#201d30"/><g fill="white"><path id="blade" d="M7 4.6c6.7-3.6 10.7 4.4 6.4 9.3 1.6-5.1-1.2-9.5-6.4-9.3Z"/><use href="#blade" transform="rotate(120 12 12)"/><use href="#blade" transform="rotate(240 12 12)"/></g></svg>OBS Studio 오디오 필터</div>
       <h1 id="name" translate="no">NoisyType</h1>
       <p>내 키보드와 비슷한 타건음을 섞어<br>방송 중 입력한 내용을 소리로 추측하기 어렵게 해요.</p>
-      <div class="actions"><a class="primary" href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip"><svg class="icon" aria-hidden="true"><use href="#down"/></svg>Windows용 다운로드</a>
+      <div class="actions"><a class="primary" href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip"><svg class="icon" aria-hidden="true"><use href="#down"/></svg>Windows용 다운로드</a>
       <a class="secondary" href="#guide">설치 가이드<svg class="icon" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a></div>
-      <div class="compat"><a href="https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.2">v0.6.0 Beta 2</a><span>Windows x64</span><span>OBS 33.0.3</span></div>
+      <div class="compat"><a href="https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.3">v0.6.0 Beta 3</a><span>Windows x64</span><span>OBS 33.0.3</span></div>
     </div>
     <div class="visual" aria-hidden="true">
       <svg class="pulse" viewBox="0 0 760 360" fill="none"><g stroke="currentColor" stroke-linecap="round" stroke-width="4"><path d="M10 185h1m10-6v12m10-29v46m10-70v94m10-80v66m10-43v20m10-46v72m10-102v132m10-86v40m10-47v54m10-93v132m10-103v74m10-46v18M620 175v20m10-42v64m10-45v26m10-51v76m10-115v154m10-110v66m10-48v30m10-78v126m10-100v74m10-55v36m10-26v16m10-43v70m10-49v28m10-19v10m10-5h1"/></g></svg>
@@ -74,7 +74,7 @@
   </nav>
   <article id="install" class="step">
     <div><h3>플러그인 폴더 복사하기</h3>
-    <ol><li>OBS를 완전히 종료하고 <a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip">Windows용 ZIP</a>을 받아 압축을 풉니다.</li>
+    <ol><li>OBS를 완전히 종료하고 <a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip">Windows용 ZIP</a>을 받아 압축을 풉니다.</li>
     <li>아래 경로를 파일 탐색기 주소창에 붙여 넣으세요. 폴더가 없다면 직접 만드세요.</li></ol>
     <div class="path"><code>C:\ProgramData\obs-studio\plugins</code><button id="pathcopy" aria-label="설치 경로 복사"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">복사</span></button></div>
     <ol start="3"><li>압축을 푼 곳에서 <strong>NoisyTyping 폴더 전체</strong>를 이 경로로 복사합니다. 업데이트할 때는 같은 위치에 덮어쓰세요.</li></ol></div>
@@ -89,7 +89,7 @@
   </article>
   <article id="filter" class="step">
     <div><h3>OBS 마이크에 필터 추가하기</h3>
-    <ol><li>OBS를 열고 <strong>설정 → 오디오 → 샘플 레이트</strong>를 <strong>48 kHz</strong>로 맞추세요. 모노와 스테레오를 지원합니다. 재시작 안내가 뜨면 OBS를 다시 여세요.</li>
+    <ol><li>OBS를 여세요. <strong>오디오 설정은 그대로 두세요.</strong> 모노와 스테레오에서 44.1 kHz와 48 kHz를 자동으로 인식해요.</li>
     <li><strong>오디오 믹서</strong>에서 방송에 쓰는 마이크 옆의 <strong>⋮ → 필터</strong>를 엽니다. 왼쪽 아래 <strong>＋</strong>를 누르고 <strong>NoisyTyping · 타건음 마스킹 (실험용)</strong>을 선택하세요.</li>
     <li>소음 억제나 게이트가 있다면 NoisyTyping을 그 아래로 옮기세요. 그래야 방송에 남는 타건음에만 반응합니다.</li>
     <li><strong>전용 패널 열기</strong>를 누르세요. 상단 <strong>독 → NoisyTyping</strong>에서도 열 수 있어요.</li></ol></div>
@@ -130,7 +130,7 @@
 <tr><th scope="row">공백 제외 키 정확도</th><td>69.44%</td><td>45.60%</td></tr>
 <tr><th scope="row">문자 오류율 (CER)</th><td>63.49%</td><td>101.36%</td></tr>
 <tr><th scope="row">불확실한 입력 비율</th><td>25.79%</td><td>47.40%</td></tr></tbody></table>
-   <p class="fine">원본 M4A와 OBS MP4는 녹음 경로와 압축 방식이 달라요. 이 결과만으로 보호 효과를 보장할 수 없습니다. 문자 오류율은 원문에 없는 글자가 추가되면 100%를 넘을 수 있어요.</p></div>
+   <p class="fine">기존 V6의 48 kHz 녹화 결과입니다. 베타 3의 다른 샘플 레이트에서는 보호 효과를 따로 측정하지 않았어요. 원본 M4A와 OBS MP4는 녹음 경로와 압축 방식이 달라요. 이 결과만으로 보호 효과를 보장할 수 없습니다. 문자 오류율은 원문에 없는 글자가 추가되면 100%를 넘을 수 있어요.</p></div>
   </div>
 </section>
 </div>
@@ -143,7 +143,10 @@
  <img src="/images/v6-advanced.png" alt="추가음 크기, 두 번째 타건 확률, 민감도와 키보드 보조가 있는 고급 설정" loading="lazy" width="576" height="1053"></details>
  <details><summary>설치했는데 필터가 없거나 움직이지 않아요.</summary>
  <p>OBS를 완전히 종료한 뒤 <a href="#install">설치 경로</a>를 확인하세요. DLL이 64bit 폴더 안에 있는지 확인하고 OBS를 다시 실행하세요. <a href="https://obsproject.com/kb/plugins-guide">OBS 플러그인 설치 안내</a>도 참고할 수 있어요.</p>
- <p>필터 목록에서 눈 아이콘, 마이크 음소거, 48 kHz 설정과 보정 후 ‘켜기’를 확인하세요. 소음 억제가 타건음을 이미 제거했다면 추가음이 나오지 않는 것이 정상입니다. ‘감지’와 ‘예약’은 실제 재생 횟수와 다를 수 있으니 녹화본도 확인하세요.</p></details>
+ <p>필터 목록에서 눈 아이콘이 켜져 있는지, 마이크 음소거를 해제했는지, 보정 후 ‘켜기’를 눌렀는지 확인하세요. 소음 억제가 타건음을 이미 제거했다면 추가음이 나오지 않는 것이 정상입니다. ‘감지’와 ‘예약’은 실제 재생 횟수와 다를 수 있으니 녹화본도 확인하세요.</p></details>
+ <details><summary>샘플 레이트를 바꾸면 다시 보정해야 하나요?</summary>
+ <p>아니요. 베타 2에서 저장한 샘플도 그대로 쓸 수 있어요. 업데이트할 때 OBS에 추가한 필터를 삭제하지 마세요. 같은 필터에서 ‘켜기’를 누르면 이전 샘플을 사용합니다.</p>
+ <p>OBS가 보내는 샘플 레이트에 맞춰 감지에 쓰는 소리와 추가음만 변환해요. 현재 값은 OBS 필터의 <strong>고급 설정 → 통계 보기 → 상태 새로고침</strong>에서 확인하세요.</p></details>
  <details><summary>투컴이나 오디오 인터페이스를 사용해도 되나요?</summary>
  <p>송출 PC의 OBS에서 마이크가 별도 오디오 소스로 들어오면 그 소스에 필터를 추가하세요. 게임 소리와 이미 섞인 입력은 감지 오류가 늘 수 있어요. 게임 PC에서 타이핑한다면 송출 PC의 키보드 보조는 꺼 두세요.</p></details>
  <details><summary>키보드 보조는 어떤 정보를 사용하나요?</summary>
@@ -159,5 +162,5 @@
  </div>
 </section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#top"><img src="/logo.svg" width="27" height="27" alt="">NoisyType</a><a href="https://github.com/taeboranger/NoisyType">GitHub</a><a href="https://github.com/taeboranger/NoisyType/releases">릴리스</a><a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip">Windows용 다운로드</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="/logo.svg" width="27" height="27" alt="">NoisyType</a><a href="https://github.com/taeboranger/NoisyType">GitHub</a><a href="https://github.com/taeboranger/NoisyType/releases">릴리스</a><a href="https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip">Windows용 다운로드</a></div></footer>
 </body></html>

@@ -224,7 +224,7 @@ class Panel final : public QScrollArea {
         bool confirm=now<confirmUntil;
         Source mic(obs_weak_source_get_source(targets[sources->currentIndex()].mic.get()),obs_source_release);
         const bool muted=mic && obs_source_muted(mic.get());
-        const char *title=!enabled?"OBS 필터 꺼짐":!supported?"48 kHz 입력 필요":!receiving?"입력 대기":
+        const char *title=!enabled?"OBS 필터 꺼짐":!supported?"지원하지 않는 입력":!receiving?"입력 대기":
             typing?(capturing?"보정 중":ready?"보정 완료":"보정 다시 필요"):
             measuring?labels[m]:live?"Noisy Typing 켜짐":"Noisy Typing 꺼짐";
         state->setText(title);
@@ -249,7 +249,7 @@ class Panel final : public QScrollArea {
         auto error=f->previous.error();
         QString tip;
         if(!enabled) tip="OBS 필터 목록에서 눈 아이콘을 켜세요.";
-        else if(!supported) tip="48 kHz 모노 또는 스테레오만 지원합니다.";
+        else if(!supported) tip="OBS 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
         else if(confirm) tip="다시 눌러 보정하세요. 성공하면 이전 샘플이 교체돼요.";
         else if(!receiving) tip="마이크 입력을 확인하세요. 소리가 들어오면 계속됩니다.";
         else if(typing && capturing) tip=QString("말없이 타이핑하세요  ·  %1초 남음  ·  %2개 수집").arg((10000-meter.ms+999)/1000).arg(n);

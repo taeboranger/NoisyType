@@ -1,6 +1,6 @@
 #include <obs-module.h>
 #include "engine.hpp"
-#define NT_UI_VERSION "V6"
+#define NT_UI_VERSION "V6 Beta 3"
 #include "activity.hpp"
 #include <atomic>
 #include <cstdio>
@@ -37,7 +37,9 @@ struct Filter {
     std::atomic<bool> restart{false}, capturing{false}, resetStats{false};
     std::atomic<int> plays{0}, updates{0}, doubles{0}, density{60};
     std::atomic<int> hits{0}, keys{0}, mouse{0}, talk{0}, speech{0}, hints{0}, clips{0};
-    std::atomic<int64_t> mixed{0}, limited{0};
+    std::atomic<int> sampleRate{0};
+    std::atomic<double> mixedSeconds{0};
+    std::atomic<int64_t> limited{0};
     uint64_t lastEnd=0;
     explicit Filter(obs_source_t *source) : previous(obs_source_get_uuid(source)) {
         if(previous.restore(engine)) {
@@ -74,7 +76,9 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
     auto &f=*static_cast<Filter*>(data);
     auto *audio=obs_get_audio();
     auto channels=audio ? audio_output_get_channels(audio) : 0;
-    if (!audio || audio_output_get_sample_rate(audio)!=nt::rate || channels<1 || channels>2 ||
+    const int hz=audio ? int(audio_output_get_sample_rate(audio)) : 0;
+    f.sampleRate=hz;
+    if (!nt::supportedRate(hz) || channels<1 || channels>2 ||
         !a->data[0] || (channels==2 && !a->data[1])) {
         f.input=InputState::unsupported;
         f.engine.clearPending();
@@ -92,7 +96,7 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
     if (f.resetStats.exchange(false)) f.engine.stats={};
     if(f.lastEnd && (a->timestamp>f.lastEnd+100000000 || a->timestamp+100000000<f.lastEnd))
         f.engine.clearPending();
-    f.lastEnd=a->timestamp+uint64_t(a->frames)*1000000000/nt::rate;
+    f.lastEnd=a->timestamp+uint64_t(a->frames)*1000000000/hz;
     // One option now selects the old hint + require combination. Ignore legacy
     // "require" values, including false in previously saved OBS scenes.
     const bool connected=f.useHint && f.activity.connected();
@@ -114,7 +118,7 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
     auto *left=reinterpret_cast<float*>(a->data[0]);
     auto *right=channels==2?reinterpret_cast<float*>(a->data[1]):nullptr;
     f.monitor.input(left,right,a->frames);
-    f.engine.process(left,right,int(a->frames),s);
+    f.engine.process(left,right,int(a->frames),s,nullptr,nullptr,hz);
     if(f.collecting && !f.engine.capturing()) {
         f.collecting=false;
         if(!f.reset && f.mode!=nt::bypass) f.previous.capture(f.engine,f.reset);
@@ -123,7 +127,7 @@ obs_audio_data *process(void *data,obs_audio_data *a) {
     auto &st=f.engine.stats;
     f.plays=st.plays;
     f.updates=st.updates; f.doubles=st.doubles;
-    f.hits=st.hits; f.mixed=st.mixed; f.limited=st.limited; f.hints=st.hints;
+    f.hits=st.hits; f.mixedSeconds=st.mixedSeconds; f.limited=st.limited; f.hints=st.hints;
     f.keys=f.engine.profile[nt::typing].n;
     f.clips=f.engine.clipCount();
     f.capturing=f.engine.capturing();
@@ -195,7 +199,10 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
         (f && f->useHint ? "보조 앱 미연결 · 마이크만 사용" : "마이크만 사용");
     const char *heading=labels[mode];
     const char *tip=nullptr;
-    if(typing) {
+    if(f && f->input==InputState::unsupported) {
+        heading="지원하지 않는 입력";
+        tip="OBS 모노·스테레오 입력과 샘플 레이트(8~192 kHz)를 확인하세요.";
+    } else if(typing) {
         if(insufficient || (f && !f->capturing && !ready)) {
             heading="샘플 부족";
             tip="샘플이 4개 이상 필요해요. 타건을 계속하거나 다시 시작하세요.";
@@ -209,9 +216,6 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
     } else if(measuring) {
         tip=mode==nt::talking ? "10초간 말하면서 타건한 뒤 측정을 마치세요." :
             "5초간 측정한 뒤 측정을 마치세요.";
-    } else if(f && f->input==InputState::unsupported) {
-        heading="지원하지 않는 입력";
-        tip="48 kHz 모노 또는 스테레오 마이크를 확인하세요.";
     } else if(!ready) {
         heading=labels[nt::bypass];
         tip="10초간 말없이 타이핑하세요. 보정 샘플은 이 PC에 자동 저장돼요.";
@@ -240,6 +244,8 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
     title(p,"stats",details ? "통계 닫기" : "통계 보기");
     title(p,"help",shown(p,"answers") ? "도움말 닫기" : "도움말");
     if(!f) return;
+    char rateLabel[40];
+    std::snprintf(rateLabel,sizeof(rateLabel),"%.6g kHz",f->sampleRate.load()/1000.);
     std::snprintf(text,sizeof(text),
         "<b>감지 %d회</b>  ·  추가음 예약 %d회<br>"
         "키보드 보조 %d회  ·  두 번째 추가음 %d회<br>"
@@ -248,9 +254,9 @@ void status(obs_properties_t *p,Filter *f,bool insufficient=false) {
         "<b>보정 후보</b><br>목소리 %d  ·  클릭 %d  ·  타건 %d  ·  말하며 타건 %d<br>"
         "%s  ·  %s<br>NoisyTyping " NT_UI_VERSION "  ·  보호 효과 미검증",
         f->hits.load(),f->plays.load(),f->hints.load(),f->doubles.load(),f->updates.load(),
-        f->mixed/48000.,f->limited.load(),clips,nt::Engine::capacity,
+        f->mixedSeconds.load(),f->limited.load(),clips,nt::Engine::capacity,
         f->speech.load(),f->mouse.load(),f->keys.load(),f->talk.load(),
-        f->input==InputState::usable ? "48 kHz" : "입력 대기 또는 미지원",input);
+        f->input==InputState::usable ? rateLabel : "입력 대기 또는 미지원",input);
     title(p,"numbers",text);
 }
 
@@ -277,7 +283,7 @@ bool click(obs_properties_t *p,obs_property_t *prop,void *data) {
         f->forget();
     } else if(key=="zero") {
         f->resetStats=true;
-        f->hits=0; f->plays=0; f->hints=0; f->mixed=0; f->limited=0;
+        f->hits=0; f->plays=0; f->hints=0; f->mixedSeconds=0; f->limited=0;
         f->updates=0; f->doubles=0;
     } else if(key=="recalibrate" || (key.size()==2 && key[0]=='m')) {
         const int next=key=="recalibrate" ? nt::typing : key[1]-'0';

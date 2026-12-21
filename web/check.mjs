@@ -10,7 +10,13 @@ for (const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (link.startsWith('/')) assert(existsSync((/^\/(images|audio)\//.test(link)?'docs':'web/public')+link),link);
 }
 const zip = readme.match(/https:\/\/github\.com\/taeboranger\/NoisyType\/releases\/download\/[^)]+\.zip/)[0];
-assert(html.includes('href="'+zip+'"'), 'Update website download to match README');
+const downloads = [...html.matchAll(/href="([^"]+\.zip)"/g)].map(m=>m[1]);
+assert(downloads.length && downloads.every(url=>url===zip), 'Check every website ZIP link against README');
+assert(read('build.ps1').includes(zip.split('/').pop()), 'Build and download filenames must agree');
+for(const text of [html, readme]) {
+  assert(text.includes('44.1 kHz') && text.includes('자동으로 인식'), 'Explain automatic sample rates');
+  assert(!/48 kHz(?:<\/strong>|\*\*)?로 맞추/.test(text), 'Remove mandatory 48 kHz step');
+}
 const peaks=JSON.parse(read('web/public/peaks.json'));
 for (const [,name] of html.matchAll(/data-track="(\w+)"/g)) {
   assert(existsSync('docs/audio/v6-'+name+'.mp3'),name);

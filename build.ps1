@@ -45,16 +45,22 @@ if ($LASTEXITCODE) {throw 'Configure failed'}
 if ($LASTEXITCODE) {throw 'Compile failed'}
 $env:PATH = "$ObsBin;$env:PATH"
 $env:QT_QPA_PLATFORM_PLUGIN_PATH = "$ObsBin\platforms"
-& .\build\Release\obs_check.exe
-if ($LASTEXITCODE) {throw 'libobs smoke test failed'}
+& .\build\Release\rate_check.exe
+if ($LASTEXITCODE) {throw 'Sample rate test failed'}
+foreach ($hz in 48000,44100,96000,192000) {
+    foreach ($layout in 'mono','stereo') {
+        & .\build\Release\obs_check.exe 'build/Release/NoisyTyping.dll' V6 $hz $layout
+        if ($LASTEXITCODE) {throw "libobs smoke test failed at $hz Hz ($layout)"}
+    }
+}
 & .\build\Release\panel_check.exe
 if ($LASTEXITCODE) {throw 'Qt panel test failed'}
-$helper = Start-Process -FilePath "$PSScriptRoot\build\Release\KeyboardActivity.exe" -ArgumentList '--self-test' -PassThru -Wait
+$helper = Start-Process -FilePath "$PSScriptRoot\build\Release\KeyboardActivity.exe" -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
 if ($helper.ExitCode) {throw 'Keyboard activity self-test failed'}
 Write-Host 'Keyboard activity self-test PASS'
 
 # Package only the runtime files and instructions from this build.
-$archive = Join-Path $PSScriptRoot 'dist\NoisyType-v0.6.0-beta.2-windows-x64.zip'
+$archive = Join-Path $PSScriptRoot 'dist\NoisyType-v0.6.0-beta.3-windows-x64.zip'
 $stage = Join-Path $PSScriptRoot ('build\package-' + [guid]::NewGuid().ToString('N'))
 $plugin = Join-Path $stage 'NoisyTyping'
 New-Item -ItemType Directory -Force "$plugin\bin\64bit","$plugin\data\locale" | Out-Null

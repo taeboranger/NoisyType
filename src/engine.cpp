@@ -32,6 +32,9 @@ static float detailPower(float diff,float previousDiff) {
 }
 float Engine::random() { return draw(state); }
 void Engine::clearPending() {
+    analysis={};
+    mask={};
+    inputRate=remainder=0;
     fake.fill({});
     mic.fill({});
     remaining=writePos=0;
@@ -413,8 +416,81 @@ void Engine::frame(int end, Settings s) {
         ++stats.doubles;
     }
 }
-void Engine::process(float *l,float *r,int n,Settings s,float *added,float *addedRight) {
+namespace {
+// Blackman-windowed sinc, built once at module load. Widen the input
+// support before decimation so ultrasonic content cannot alias into clicks.
+constexpr int lobes=12, resolution=1024;
+const auto kernel=[] {
+    std::array<float,lobes*resolution+1> table{};
+    table[0]=1;
+    for(int i=1;i<lobes*resolution;++i) {
+        double x=3.141592653589793*i/resolution;
+        table[i]=float(std::sin(x)/x*(.42+.5*std::cos(x/lobes)+.08*std::cos(2*x/lobes)));
+    }
+    return table;
+}();
+}
+void Engine::Converter::configure(int from,int to) {
+    scale=std::min(1.f,float(to)/from);
+    radius=(lobes*max(from,to)+to-1)/to;
+    static_assert(2*lobes*6<=160); // worst ratio is 48 kHz to 8 kHz
+}
+void Engine::Converter::push(Stereo v) {
+    if(!pos) pos=int(history.size());
+    history[--pos]=v;
+}
+Engine::Stereo Engine::Converter::read(float lag) const {
+    Stereo result{};
+    float sum=0;
+    int k=pos;
+    for(int i=0;i<2*radius;++i) {
+        float distance=std::abs((i+1-radius)-lag)*scale;
+        if(distance<lobes) {
+            float w=kernel[int(distance*resolution+.5f)];
+            sum+=w;
+            for(int c=0;c<2;++c) result[c]+=history[k][c]*w;
+        }
+        if(++k==int(history.size())) k=0;
+    }
+    return {result[0]/sum,result[1]/sum};
+}
+
+void Engine::analyze(Stereo input,int end,Settings s) {
+    if(capturing()) {
+        mic[writePos]=input;
+        writePos=(writePos+1)%length;
+        if(remaining && --remaining==0) collect();
+        if(++elapsed==captureLimit) {
+            mic.fill({});
+            remaining=0;
+        }
+    }
+    for(int c=0;c<(stereo?2:1);++c) {
+        auto &f=band[c];
+        float v=input[c];
+        if(!std::isfinite(v)) v=0;
+        float d=v-f.prev;
+        f.prev=v;
+        f.slow+=.105f*(v-f.slow);
+        float high=v-f.slow;
+        float scale=stereo?.5f:1.f;
+        now.total+=scale*v*v;
+        now.mid+=scale*high*high;
+        now.high+=scale*d*d;
+        now.detail+=scale*detailPower(d,f.prevDiff);
+        f.prevDiff=d;
+        now.peak=max(now.peak,std::abs(high));
+    }
+    if(++phase==48) {
+        frame(end,s);
+        now={};
+        phase=0;
+    }
+}
+
+void Engine::process(float *l,float *r,int n,Settings s,float *added,float *addedRight,int hz) {
     detectedPeak=addedPeak=0;
+    if(!supportedRate(hz)) s.mode=bypass;
     if (s.mode!=mode) {
         clearPending();
         mode=s.mode;
@@ -427,45 +503,56 @@ void Engine::process(float *l,float *r,int n,Settings s,float *added,float *adde
         if(addedRight) std::fill_n(addedRight,n,0.f);
         return;
     }
+    if(inputRate!=hz || stereo!=(r!=nullptr)) {
+        clearPending();
+        inputRate=hz;
+        stereo=r!=nullptr;
+        analysis.configure(hz,rate);
+        mask.configure(rate,hz);
+    }
+    const auto before=stats.mixed;
+    const bool native=hz==rate;
+    // Bound the number of detector ticks per block, including fractional carry.
+    const int block=2048*hz/rate;
     while(n>0) {
-        // Only backfill samples still owned by this callback. No delayed mic queue.
-        int count=min(2048,n);
+        int count=min(block,n);
+        int ticks=0;
+        int clock=remainder;
         for(int i=0;i<count;i++) {
-            if(capturing()) {
-                mic[writePos]={l[i],r?r[i]:l[i]};
-                writePos=(writePos+1)%length;
-                if(remaining && --remaining==0) collect();
-                if(++elapsed==captureLimit) {
-                    mic.fill({});
-                    remaining=0;
-                }
+            Stereo x{l[i],r?r[i]:l[i]};
+            if(native) {
+                analyze(x,i+1,s);
+                continue;
             }
-            for (int c=0;c<(r?2:1);c++) {
-                auto &f=band[c];
-                float v = c ? r[i] : l[i];
-                if(!std::isfinite(v)) v=0;
-                float d=v-f.prev;
-                f.prev=v;
-                f.slow+=.105f*(v-f.slow);
-                float high=v-f.slow;
-                float scale=r?.5f:1.f;
-                now.total+=scale*v*v;
-                now.mid+=scale*high*high;
-                now.high+=scale*d*d;
-                now.detail+=scale*detailPower(d,f.prevDiff);
-                f.prevDiff=d;
-                now.peak=max(now.peak,std::abs(high));
-            }
-            if (++phase==48) {
-                frame(i+1,s);
-                now={};
-                phase=0;
+            for(float &v:x) if(!std::isfinite(v)) v=0;
+            analysis.push(x);
+            clock+=rate;
+            while(clock>=hz) {
+                clock-=hz;
+                analyze(analysis.read(float(clock)/rate),++ticks,s);
             }
         }
-        for (int i=0;i<count;i++) {
-            Stereo a=fake[cursor];
+        // Replay exactly the same rational clock. Only pull synthesized audio
+        // from the ring, never resample or delay the original microphone.
+        auto pop=[&] {
+            Stereo value=fake[cursor];
             fake[cursor]={};
             cursor=(cursor+1)%ring;
+            return value;
+        };
+        for(int i=0;i<count;++i) {
+            Stereo a;
+            if(native) a=pop();
+            else {
+                remainder+=rate;
+                while(remainder>=hz) {
+                    remainder-=hz;
+                    mask.push(pop());
+                }
+                // Unlike the input tick, this output instant lies *after*
+                // the last tick. Use one extra tick of causal support.
+                a=mask.read(1.f-float(remainder)/hz);
+            }
             float magnitude=max(std::abs(a[0]),std::abs(a[1]));
             if(magnitude>0) {
                 float peak=max(std::abs(l[i]),r?std::abs(r[i]):0.f);
@@ -492,5 +579,6 @@ void Engine::process(float *l,float *r,int n,Settings s,float *added,float *adde
         if(addedRight) addedRight+=count;
         n-=count;
     }
+    stats.mixedSeconds+=double(stats.mixed-before)/hz;
 }
 }

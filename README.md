@@ -2,13 +2,13 @@
 
 방송 마이크에 키보드 소리가 들릴 때, 내 키보드와 비슷한 타건음을 더해 실제 입력을 소리만으로 알아내기 어렵게 만드는 OBS 필터입니다. OBS에서는 **NoisyTyping**이라는 이름으로 표시됩니다.
 
-**[Windows용 V6 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.2/NoisyType-v0.6.0-beta.2-windows-x64.zip)** · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.2)
+**[Windows용 V6 베타 3 다운로드](https://github.com/taeboranger/NoisyType/releases/download/v0.6.0-beta.3/NoisyType-v0.6.0-beta.3-windows-x64.zip)** · [22초 비교 듣기](https://cdn.jsdelivr.net/gh/taeboranger/NoisyType@793725fbdb59542581835981fd35a7030c7b2177/docs/audio/v6-quick.mp3) · [릴리스와 변경 사항](https://github.com/taeboranger/NoisyType/releases/tag/v0.6.0-beta.3)
 
 > 실험용 베타입니다. 실제 타건음이 그대로 들릴 수 있습니다. 비밀번호나 인증번호를 입력할 때는 방송으로 나가는 마이크를 모두 음소거하세요.
 
 ## 1. 사용법
 
-Windows x64에서 **OBS Studio 33.0.3 일반 설치판**을 기준으로 테스트했습니다. OBS의 **설정 → 오디오 → 샘플 레이트**를 **48 kHz**로 맞춰 주세요. 모노와 스테레오 마이크를 지원합니다.
+Windows x64에서 **OBS Studio 33.0.3 일반 설치판**을 기준으로 테스트했습니다. **OBS 오디오 설정은 그대로 두세요.** 모노와 스테레오에서 44.1 kHz와 48 kHz를 자동으로 인식합니다.
 
 ### 처음 한 번만 설치하기
 
@@ -23,6 +23,8 @@ Windows x64에서 **OBS Studio 33.0.3 일반 설치판**을 기준으로 테스�
 C:\ProgramData\obs-studio\plugins\NoisyTyping\bin\64bit\NoisyTyping.dll
 C:\ProgramData\obs-studio\plugins\NoisyTyping\data\locale\ko-KR.ini
 ```
+
+기존 사용자는 OBS를 종료한 뒤 같은 경로에 새 `NoisyTyping` 폴더를 덮어쓰세요. 저장된 샘플을 유지하려면 OBS에 추가한 필터를 삭제하지 마세요.
 
 ### 방송 전 10초 보정하기
 
@@ -40,7 +42,7 @@ C:\ProgramData\obs-studio\plugins\NoisyTyping\data\locale\ko-KR.ini
 
 ### 다음 방송에서 이전 샘플 쓰기
 
-**다음부터는 ‘켜기’만 누르세요.** V6 베타 2부터 보정이 끝나면 해당 필터의 **이전 샘플**에 자동 저장됩니다. OBS를 다시 열면 같은 필터가 샘플을 불러오고 꺼진 상태로 기다립니다. 이전 버전에서 업데이트했다면 처음 한 번은 보정해 주세요.
+**다음부터는 ‘켜기’만 누르세요.** V6 베타 2부터 보정이 끝나면 해당 필터의 **이전 샘플**에 자동 저장됩니다. OBS를 다시 열면 같은 필터가 샘플을 불러오고 꺼진 상태로 기다립니다. 베타 2에서 저장한 샘플도 그대로 쓸 수 있어요. 샘플 레이트만 바꿨다면 다시 보정할 필요가 없습니다.
 
 <img src="https://raw.githubusercontent.com/taeboranger/NoisyType/main/docs/images/v6-previous.png" width="384" alt="OBS를 다시 열었을 때 이전 샘플을 불러왔다는 안내와 활성화된 켜기 버튼">
 
@@ -113,7 +115,7 @@ OBS에서 짧게 녹화하며 **끄기**로 5초, **켜기**로 5초 동안 비�
 ### V6 입력 추정 테스트
 
 <!-- 지표는 필터 미적용 기준과 최신 필터 버전만 유지합니다. 처리 방식이 바뀌면 새 측정 전까지 이전 수치를 내리고, 실제 측정 버전을 명시합니다. -->
-한 차례의 테스트에서 소리로 입력한 키를 맞힌 비율이 **70.03%에서 47.62%로 22.41%p 낮아졌습니다.** 아래는 V6 녹화 당시의 측정값입니다. 베타 2에 추가된 이전 샘플 자동 저장 기능은 이 테스트에 포함되지 않았습니다.
+한 차례의 테스트에서 소리로 입력한 키를 맞힌 비율이 **70.03%에서 47.62%로 22.41%p 낮아졌습니다.** 기존 V6의 48 kHz 녹화 결과입니다. 베타 3에서 추가한 샘플 레이트 변환의 보호 효과는 따로 측정하지 않았습니다.
 
 | 측정 항목 | 필터 미적용 · M4A | V6 적용 · MP4 |
 | --- | ---: | ---: |
@@ -143,6 +145,8 @@ Windows x64, OBS Studio 33.0.3, Visual Studio 2022의 C++ 데스크톱 개발 �
 .\build.ps1
 ```
 
-OBS를 다른 위치에 설치했다면 `.\build.ps1 -ObsBin 'D:\obs-studio\bin\64bit'`처럼 지정하세요. 처음 실행하면 OBS와 Qt 개발 파일을 다운로드하고 SHA-256을 확인합니다. 빌드 후 OBS 필터 통합 테스트, Qt 패널 테스트, 키보드 보조 앱 자체 테스트가 통과하면 `dist`에 Windows용 ZIP을 만듭니다. 테스트는 동작을 확인하며 보안 효과를 측정하지는 않습니다.
+OBS를 다른 위치에 설치했다면 `.\build.ps1 -ObsBin 'D:\obs-studio\bin\64bit'`처럼 지정하세요. 처음 실행하면 OBS와 Qt 개발 파일을 다운로드하고 SHA-256을 확인합니다. 빌드 후 샘플 레이트 변환 테스트, OBS 필터 통합 테스트, Qt 패널 테스트, 키보드 보조 앱 자체 테스트가 통과하면 `dist`에 Windows용 ZIP을 만듭니다. 테스트는 동작을 확인하며 보안 효과를 측정하지는 않습니다.
+
+감지와 보정 파일은 기존 48 kHz 기준을 유지합니다. 엔진은 8~192 kHz 범위에서 OBS가 전달한 샘플 레이트에 맞춰 분석용 신호와 추가음만 변환합니다. 마이크 원음은 변환하지 않습니다. OBS 필터의 **고급 설정 → 통계 보기 → 상태 새로고침**에서 실제 처리 중인 샘플 레이트를 확인할 수 있습니다.
 
 </details>

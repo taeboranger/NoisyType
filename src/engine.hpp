@@ -4,7 +4,9 @@
 #include <cstdint>
 
 namespace nt {
+// Fixed time base of the V6 detector and persisted beta.2 calibration format.
 constexpr int rate = 48000;
+constexpr bool supportedRate(int hz) { return hz>=8000 && hz<=192000; }
 enum Mode { live, room, speech, mouse, typing, talking, bypass };
 struct Profile {
     int n = 0;
@@ -15,6 +17,7 @@ struct Stats {
     int hits = 0, early = 0, hints = 0, plays = 0;
     int updates = 0, doubles = 0;
     int64_t limited = 0, mixed = 0;
+    double mixedSeconds = 0;
 };
 struct Settings {
     Mode mode = live;
@@ -27,9 +30,9 @@ public:
     explicit Engine(uint32_t seed) : state(seed ? seed : 1), partsState(state ^ 0x714b569du) {
         if(!partsState) partsState=1;
     }
-    // 48 kHz planar. Only explicit typing calibration uses a short mic history.
+    // Planar OBS frames. Rate conversion never touches the dry signal.
     void process(float *left, float *right, int frames, Settings s, float *added = nullptr,
-                 float *addedRight = nullptr);
+                 float *addedRight = nullptr, int hz = rate);
     Profile profile[6]{};
     Stats stats{};
     // Read-only observations for the host. Cleared on each process call.
@@ -49,6 +52,18 @@ private:
     float random();
     static constexpr int pre=96, length=1920, captureLimit=rate*10;
     using Stereo=std::array<float,2>;
+    // Short, causal sample-rate converters. No allocation on the audio thread.
+    struct Converter {
+        std::array<Stereo, 160> history{};
+        int pos=0, radius=0;
+        float scale=1;
+        void configure(int from,int to);
+        void push(Stereo v);
+        Stereo read(float lag) const;
+    } analysis, mask;
+    int inputRate=0, remainder=0;
+    bool stereo=false;
+    void analyze(Stereo input,int end,Settings s);
     struct Clip {
         std::array<Stereo,length> samples{};
         float peak=0, body=0, tail=0, brightness=0;
