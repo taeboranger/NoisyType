@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 const read = file => readFileSync(file, 'utf8');
 const html = read('web/public/index.html');
@@ -7,7 +8,14 @@ const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length, new Set(ids).size, 'Duplicate id');
 for (const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (link.startsWith('#')) assert(ids.includes(link.slice(1)), link);
-  if (link.startsWith('/')) assert(existsSync((/^\/(images|audio)\//.test(link)?'docs':'web/public')+link),link);
+  if (link.startsWith('/')) {
+    const path=link.split('?')[0];
+    assert(existsSync((/^\/(images|audio)\//.test(path)?'docs':'web/public')+path),link);
+  }
+}
+for (const file of ['app.js','style.css']) {
+  const hash=createHash('sha256').update(read('web/public/'+file).replace(/\r\n/g,'\n')).digest('hex').slice(0,10);
+  assert(html.includes('/'+file+'?v='+hash), 'Update cached asset URL to /'+file+'?v='+hash);
 }
 const zip = readme.match(/https:\/\/github\.com\/taeboranger\/NoisyType\/releases\/download\/[^)]+\.zip/)[0];
 for (const [,link] of html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)) {
